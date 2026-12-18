@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="uz">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#091426">
+ <title>CodeRift — Kod jangi</title>
+ <link rel="icon" href="/icon.svg">
+ <link rel="apple-touch-icon" href="/rift180.png">
+ <link rel="manifest" href="/manifest.webmanifest">
+ <link rel="stylesheet" href="/app/globals.css">
+ <link rel="stylesheet" href="/app/squad.css">
+ <link rel="preload" as="image" href="/squad.webp">
+</head>
+<body>
+ <header id="top"></header>
+ <main id="app"><div class="boot">CodeRift<span>_</span></div></main>
+ <dialog id="modal" aria-labelledby="mtitle"></dialog>
+ <div role="status" id="toast"></div>
+ <script>
+ if(location.protocol==='file:')document.getElementById('app').textContent="Avval Start-Windows.cmd yoki node start.mjs ni ishga tushiring. Brauzerda http://127.0.0.1:3030/ ni oching."
+ else import('/app/quest.js').then(q=>q.init()).catch(e=>{console.error(e);document.getElementById('app').textContent='Sahifani qayta oching. Serverni tekshiring.'})
+ </script>
+</body>
+</html>

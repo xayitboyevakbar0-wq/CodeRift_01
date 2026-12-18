@@ -1,0 +1,11 @@
+{
+ "name": "CodeRift — Kod jangi", "short_name":"CodeRift", "id":"/",
+ "lang":"uz","start_url":"/","scope":"/","display":"standalone",
+ "background_color":"#070d18","theme_color":"#091426",
+ "description":"Kod yozing va jamoangiz bilan 3D maydonda bellashing.",
+ "icons":[
+  {"src":"/rift192.png","sizes":"192x192","type":"image/png"},
+  {"src":"/rift512.png","sizes":"512x512","type":"image/png"},
+  {"src":"/rift512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
+}
