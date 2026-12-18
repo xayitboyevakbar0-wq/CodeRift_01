@@ -1,5 +1,5 @@
 import {showSettings} from './settings.js'
-import {ranks,prizes,lessons,tech,format,beasts,matches} from './common.js'
+import {ranks,prizes,lessons,tech,format,beasts,matches,chapters,symbols} from './common.js'
 import {icon as I,medal} from './icons.js'
 import {squad} from './squad.js'
 import {foundation, coach, preview} from './study.js'
@@ -8,17 +8,14 @@ const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const guest={nickname:'Nova',avatar:0,tag:'',xp:0,done:0,version:0,best:[]}
 let p=guest,key='',view='home',level=0,sound=true,ctx,modal,ready=false,pending=false,scene,tm,cam=3,training=0,free=false,until=0,flash,hide,stopTime=0,initOnce=false
 function pref(k,val){try{if(val!==undefined)localStorage.setItem('rift_'+k,val);return localStorage.getItem('rift_'+k)}catch{return null}}
-function tone(f=540,d=.1,type='sine',v=.05){
- try{ctx??=new AudioContext({latencyHint:'interactive'});if(!sound)return;if(ctx.state==='suspended')ctx.resume()
- const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime
- o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.68,t+d)
- g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d)
- o.connect(g);g.connect(ctx.destination);o.start();o.stop(t+d)}catch{}
+// No chimes or success beeps. Unlock audio from a user gesture.
+function fx(){
+ try{
+  if(view==='squad'||!sound)return
+  ctx??=new AudioContext({latencyHint:'interactive'})
+  if(ctx.state==='suspended')ctx.resume()
+ }catch{}
 }
-function fx(kind){if(kind==='win')[392,523,659,784,1046].forEach((n,i)=>setTimeout(()=>tone(n,.36),i*85))
- else if(kind==='hit'){tone(112,.42,'sawtooth',.075);tone(58,.5,'triangle',.14)}
- else if(kind==='cast'){tone(810,.35,'triangle',.1);tone(196,.35)}
- else tone(460,.08)}
 function toast(msg){const a=el('toast');a.textContent=msg;a.className='show';clearTimeout(hide);hide=setTimeout(()=>a.className='',3400)}
 async function call(action,params={}){
  let res=await fetch('/api/quest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,action,version:p.version,...params}),signal:AbortSignal.timeout(12000)})
@@ -75,10 +72,11 @@ function help(){
  <p>Chap, markaz va o‘ngdagi +/− bilan butun otryadni qayta taqsimlang. Nuqtalar askarlarning hozirgi joyini ko‘rsatadi. “Buyruq berish” bilan rejani yuboring. Avtomatik boshqaruvga qaytish uchun “Avto”ni, keyin “Buyruq berish”ni bosing. Jang xarita ochiq turganda ham davom etadi.</p>
  <h3>03 &nbsp; Kod bilan yordam bering</h3><p>T orqali terminalni oching. Raqibni tanlang va topshiriqni bajaring. Enter kodni tekshiradi, Esc maydonga qaytaradi. «Yordam» aynan shu vazifa uchun namuna beradi. Uni yozganingizdan so‘ng o‘xshash vazifani yordamsiz bajaring. Shunda topshiriq hisobga olinadi. Piyoda askarlar chaqiradi, tank va aviatsiya hujum qiladi. Muhandis jamoani davolaydi va bazani tiklaydi.</p>
  <h3>04 &nbsp; Yadroni sindiring</h3><p>1–4-bo‘limlar to‘rt rolga tegishli. Ularni kod va o‘q bilan buzing. 5-bo‘lim ochilgach, bitta jamoaning har bir roli shu raqibga bittadan to‘g‘ri kod yuborishi shart. Botlar ham yordam beradi. Oxirida bazasi saqlangan jamoa g‘olib.</p>
- <h3>05 &nbsp; Daraja va reyting</h3><p>Darslarda bepul mashq qiling. Jangda 3 ta, yakuniy darajada 4 ta to‘g‘ri javob keyingi bosqichni ochadi. Har bir xato mukofotni 5 XP ga kamaytiradi. Kamida yarmi saqlanadi. Faqat eng yaxshi natijangiz reytingga kiradi.</p></div>${btn('close','Tushunarli')}`)
+ <h3>05 &nbsp; Daraja va reyting</h3><p>Darslarda bepul mashq qiling. Har darajada uch qatorli kichik loyiha bor. Bitta qatorni yozib, jangga qayting. Keyingi qatorni shu jangda yoki boshqa xonada yozishingiz mumkin. Joriy darajadagi tasdiqlangan qatorlar shu brauzer uchun saqlanadi. Har bir xato mukofotni 5 XP ga kamaytiradi. Kamida yarmi saqlanadi. Faqat eng yaxshi natijangiz reytingga kiradi.</p>
+ <h3>06 &nbsp; Jamoa ovozi</h3><p>Y yoki mikrofon tugmasi orqali faqat o‘z jamoangiz bilan gaplashing. Mikrofon avval o‘chiq. Ovozli chatga kirgach, jamoadoshlar ovozingizni eshitadi. Y ni yana bossangiz chatdan chiqasiz. O‘yin tovushi alohida boshqariladi. Naushnik tavsiya etiladi.</p></div>${btn('close','Tushunarli')}`)
 }
 function profile(){
- pop('O‘yinchi profili',`<form id="profile"><div class="row profileline">${ava(p.avatar)}<span>${p.tag?'#'+p.tag:'Yangi profil'} · ${p.done}/12</span>${xp(p.xp)}</div>
+ pop('O‘yinchi profili',`<form id="profile"><div class="row profileline">${ava(p.avatar)}<span>${p.tag?'#'+p.tag:'Yangi profil'} · ${p.done}/${ranks.length}</span>${xp(p.xp)}</div>
  <label for="nick">Reytingdagi taxallus</label><input id="nick" maxlength="15" required pattern="[a-zA-Z0-9_]{3,15}" title="3–15 ta lotin harfi, raqam yoki _" value="${p.nickname}" autocomplete="off">
  <p>3–15 ta lotin harfi, raqam yoki _ ishlating. Shaxsiy ma’lumot kiritmang. Profil shu brauzerga bog‘langan.</p>
  <div class="avapick">${Array.from({length:5},(_,i)=>`<label><input type="radio" name="avatar" value="${i}" aria-label="Avatar ${i+1}" ${p.avatar===i?'checked':''}>${ava(i)}</label>`).join('')}</div>
@@ -87,20 +85,19 @@ function profile(){
 function endScene(){scene?.stop();scene=null}
 function startPage(v){endScene();view=v;shut();header();window.scrollTo(0,0)}
 function pathHTML(){
- const coords=Array.from({length:12},(_,i)=>[i<6?9+16.4*i:9+16.4*(11-i),i<6?(i%2?76:144):(i%2?334:404)])
- let d='M'+coords[0].join(' ')
- for(let i=1;i<12;i++){
- let [x,y]=coords[i],[u,v]=coords[i-1],m=(u+x)/2
- d+=i===6?' C 102 '+v+' 102 '+y+' '+x+' '+y:' C '+m+' '+v+' '+m+' '+y+' '+x+' '+y
- }
- return `<section class="wrap route" id="path"><div class="routehead"><h2>${I('map',26)} Darajalar yo‘li</h2><div class="progress"><span><strong>${p.done}</strong> / 12</span><i><b style="width:${p.done/12*100}%"></b></i></div></div>
- <div class="map"><svg viewBox="0 0 100 510" preserveAspectRatio="none" class="links"><path vector-effect="non-scaling-stroke" d="${d}" fill="none" stroke="#324663" stroke-width="3" stroke-dasharray="6 7"/></svg>
- ${coords.map(([x,y],i)=>{
- let active=p.done===i,done=i<p.done
- return `<button class="node ${active?'now':done?'done':''}" data-do="level-${i}" style="--x:${x}%;--y:${y}px;--mx:${[23,50,77,50][i%4]}%;--my:${80+i*127}px">
- <span class="seal">${medal(i,active,done)}${done?I('check',28):active?I('swords',30):I('lock',22)}</span>
- <strong>${ranks[i]}</strong><small>${done?p.best[i]+' XP':(i+1)+'-daraja'}</small></button>`
- }).join('')}</div></section>`
+ const total=ranks.length
+ return `<section class="wrap route" id="path"><div class="routehead"><h2>${I('map',26)} Darajalar yo‘li</h2>
+ <button class="progress" data-do="locate" title="Joriy darajaga o‘tish"><span><strong>${p.done}</strong> / ${total}</span><i><b style="width:${p.done/total*100}%"></b></i></button></div>
+ ${chapters.map(([start,lang,heading,color],j)=>{
+  const end=chapters[j+1]?.[0]??total,count=end-start,pass=Math.max(0,Math.min(count,p.done-start))
+  return `<article class="zone" style="--accent:${color}"><header><span>${format(j+1)} / ${lang}</span><h3>${heading}</h3><small>${pass} / ${count}</small></header>
+  <div class="trail">${ranks.slice(start,end).map((r,n)=>{
+   const i=start+n,now=i===p.done,done=i<p.done,at=now&&p.round
+   return `<button class="tier ${now?'now':done?'done':''}" data-do="level-${i}" ${now?'aria-current="step"':''}>
+   <span class="seal">${medal(i,now,done)}${done?I('check',26):now?I('swords',29):I('lock',19)}</span>
+   <span class="tierText"><small>${format(i+1)} · ${r}</small><strong>${esc(lessons[i][0])}</strong><em>${done?p.best[i]+' XP':at?at.solo?'Mustaqil sinov':at.at+' / 3 qator':now?'Davom etish →':'+'+prizes[i]+' XP'}</em></span></button>`
+  }).join('')}</div></article>`
+ }).join('')}</section>`
 }
 function home(){
  startPage('home')
@@ -108,9 +105,9 @@ function home(){
  <div class="eyebrow"><i></i> Jamoaviy 3D simulyator</div>
  <h1>KOD <span>JANGI</span></h1>
  <p>Otryadni boshqaring, kod yozib tank va samolyotlarni jangga chaqiring. Jamoangiz bilan raqib bazasini egallang.</p>
- <div class="ctas">${btn('start',I('play')+(p.done===12?'Qayta o‘ynash':p.done?'Davom etish':'O‘yinni boshlash'))}${btn('enter',I('team',22)+'Xonaga kirish','altbtn')}</div>
+ <div class="ctas">${btn('start',I('play')+(p.done===ranks.length?'Qayta o‘ynash':p.done||p.round?'Davom etish':'O‘yinni boshlash'))}${btn('enter',I('team',22)+'Xonaga kirish','altbtn')}</div>
  <button class="getRift" data-do="install"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> O‘rnatish</button>
- </div></div></div>${pathHTML()}<footer class="wrap">CodeRift <span>HTML &nbsp; / &nbsp; CSS &nbsp; / &nbsp; JavaScript</span></footer>`
+ </div></div></div>${pathHTML()}<footer class="wrap">CodeRift <span>HTML &nbsp; / &nbsp; CSS &nbsp; / &nbsp; JavaScript &nbsp; / &nbsp; Python &nbsp; / &nbsp; SQL</span></footer>`
 }
 async function board(){
  startPage('board')
@@ -126,7 +123,7 @@ function locked(i){
  pop(ranks[i],`<div class="center">${I('lock',39)}<p>${i+1}-darajani ochish uchun ${ranks[i-1]} jangini yakunlang.</p>${xp(prizes[i])}</div>${btn('level-'+p.done,'Joriy darajani o‘rganish')}`)
 }
 function keys(i){
- return '<div class="keys">'+(i<5?['<','>','/','=','"','#']:i<8?['.','#','{','}',':',';','-','%']:['(',')','{','}',';','=','"','+','<','>']).map(x=>`<button type="button" data-char="${esc(x)}">${esc(x)}</button>`).join('')+'</div>'
+ return '<div class="keys">'+symbols(i).map(x=>`<button type="button" data-char="${esc(x)}">${esc(x)}</button>`).join('')+'</div>'
 }
 function source(t){return '<code>'+esc(t).replace(/(&lt;\/?\w+|&gt;|\b(?:let|const|return|function|if|for)\b)/g,'<b>$1</b>')+'</code>'}
 function editor(label,icon,mode=level){
@@ -138,13 +135,13 @@ function lesson(i,isFree=false){
  level=i;training=0;free=isFree;startPage('learn')
  const [title,body,codes]=lessons[i]
  el('app').innerHTML=`<div class="study"><div class="wrap panel">
- <div class="studyhead">${btn('home',I('exit')+'Chiqish','minor')}<span>${format(i+1)} / 12 &nbsp; · &nbsp; ${ranks[i]}</span>${xp(prizes[i])}</div>
+ <div class="studyhead">${btn('home',I('exit')+'Chiqish','minor')}<span>${format(i+1)} / ${ranks.length} &nbsp; · &nbsp; ${ranks[i]}</span>${xp(prizes[i])}</div>
  <div class="eyebrow"><i></i> ${tech(i)} &nbsp; / &nbsp; ${isFree?'Erkin mashq':'Jang oldidan'}</div>
  <h2>${title}</h2><p>${body}</p>
  ${i===0?btn('basics',I('book',17)+'IT asoslari · 0 dan boshlash','learnMore'):''}
  <div class="example">${codes.map((s,n)=>`<div><span>${format(n+1)}</span>${source(s)}</div>`).join('')}</div>
  <div class="training" id="practice"></div><div id="liveout" class="preview"></div>
- <div class="studyfoot">${isFree?btn('select','Boshqa mashq','minor'):'<span>Jangda '+(i===11?4:3)+' ta topshiriq</span>'}${i<=p.done?btn('fight',I('swords')+'Jangga kirish'):''}</div>
+ <div class="studyfoot">${isFree?btn('select','Boshqa mashq','minor'):'<span>Jangda '+(lessons[i][2].length)+' ta topshiriq</span>'}${i<=p.done?btn('fight',I('swords')+'Jangga kirish'):''}</div>
  </div></div>`
  showPractice()
 }
@@ -155,16 +152,17 @@ function showPractice(){
  el('practice').innerHTML=`<div class="good">${I('check')} Mashq bajarildi! ${btn('repeat','Takrorlash','minor')}</div>`
  return
  }
- const idx=level===11?[11,5,0,10][training]:level
+ const idx=level
  el('practice').innerHTML=`<div class="trainlabel">Namunaning ${training+1}-qatorini yozib ko‘ring. <span>Vaqt cheklanmagan</span></div>${editor('Tekshirish','check',idx)}`
+ el('practice').querySelector('label[for=line]').textContent=format(training+1)
  focus()
 }
 function practiceCheck(txt){
  const ex=lessons[level][2][training]
- const idx=level===11?[11,5,0,10][training]:level
- if(matches(idx,txt,ex)){fx('cast');preview(el('liveout'),idx,ex);training++;showPractice();toast('To‘g‘ri!')}else{el('result').textContent=coach(idx,txt,ex);focus()}
+ const idx=level
+ if(matches(idx,txt,ex)){fx('cast');preview(el('liveout'),idx,lessons[level][2].slice(0,training+1));training++;showPractice();toast('To‘g‘ri!')}else{el('result').textContent=coach(idx,txt,ex);focus()}
 }
-function select(){pop('Mashq rejimi',btn('basics',I('book')+'IT asoslari · 0 dan boshlash','minor wide')+'<p>Istalgan darajani vaqtsiz mashq qiling. Bu rejimda ochko berilmaydi.</p><div class="select">'+ranks.map((r,i)=>btn('train-'+i,r+'<small>'+tech(i)+'</small>','minor')).join('')+'</div>')}
+function select(){pop('Mashq rejimi',btn('basics',I('book')+'IT asoslari · 0 dan boshlash','minor wide')+'<p>Istalgan darajani vaqtsiz mashq qiling. Bu rejimda ochko berilmaydi.</p><div class="select">'+ranks.map((r,i)=>btn('train-'+i,format(i+1)+' · '+tech(i)+'<small>'+lessons[i][0]+'</small>','minor')).join('')+'</div>')}
 
 function launch(join,stageLevel,room=''){
  startPage('squad')
@@ -192,6 +190,7 @@ function click(e){
  if(a.startsWith('train-'))return lesson(+a.slice(6),true)
  switch(a){
  case 'home':home();break
+ case 'locate':document.querySelector('.tier.now, .zone:last-child .tier:last-child')?.scrollIntoView({block:'center'});break
  case 'enter':launch(true);break
  case 'basics':startPage('basics');foundation(el('app'),()=>lesson(0),fx);break
  case 'start':launch(false);break
@@ -237,7 +236,7 @@ export async function init(){
  }
  })
  home()
- try{let v=await call('load');ready=true;if(view==='home'&&v.player){header();el('path').outerHTML=pathHTML();document.querySelector('[data-do=start]').innerHTML=I('play')+(p.done===12?'Qayta o‘ynash':p.done?'Davom etish':'O‘yinni boshlash')}}
+ try{let v=await call('load');ready=true;if(view==='home'&&v.player){header();el('path').outerHTML=pathHTML();document.querySelector('[data-do=start]').innerHTML=I('play')+(p.done===ranks.length?'Qayta o‘ynash':p.done||p.round?'Davom etish':'O‘yinni boshlash')}}
  catch{toast('Serverga ulanishni tekshiring. Mashq rejimi ishlaydi.')}
 
 

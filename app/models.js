@@ -186,5 +186,5 @@ export function remote(w,u){
   }
  }
  g.visible=shadow.visible=false
- return {g,pose,muzzle}
+ return {g,pose,muzzle,head:kind==='player'?group(base,0,.74,-.04):null}
 }

@@ -1,5 +1,5 @@
 {
- "name":"coderift-kod-jangi","version":"1.2.0","private":true,"type":"module",
+ "name":"coderift-kod-jangi","version":"1.3.0","private":true,"type":"module",
  "engines":{"node":">=24.0.0"},
- "scripts":{"start":"node start.mjs","test":"node tests/command.mjs && node tests/board.mjs && node tests/sprint.mjs && node tests/instant.mjs && node tests/settings.mjs && node tests/rounds.mjs && node tests/local.mjs"}
+ "scripts":{"start":"node start.mjs","test":"node tests/command.mjs && node tests/board.mjs && node tests/sprint.mjs && node tests/instant.mjs && node tests/settings.mjs && node tests/rounds.mjs && node tests/course.mjs && node tests/local.mjs && node tests/progress.mjs"}
 }

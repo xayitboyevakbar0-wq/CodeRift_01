@@ -1,3 +1,4 @@
+import {tech} from './common.js'
 import {icon} from './icons.js'
 const base=[
  ['Kompyuter va dastur','Kompyuter buyruqlarni bajaradi. Dastur esa shu buyruqlar ketma-ketligi. Masalan, siz F tugmasini bosasiz, o‘yin parvozni boshlaydi.','F tugmasi bosildi  →  parvozni yoqish','Bu misolda kiruvchi ma’lumot qaysi?',['Balandlik oshishi','F tugmasi bosilishi','Qahramon uchishi'],1,'Avval tugma bosiladi. Parvoz shu buyruqning natijasi.'],
@@ -41,47 +42,34 @@ export function foundation(app,next,fx){
 }
 export function coach(i,txt,ex){
  const a=txt.trim()
- if(i<5){
-  let tags=ex.match(/<\/?[a-z0-9]+/g)
+ if(tech(i)==='HTML'){
   if(a[0]!=='<')return 'Ochuvchi tegni < bilan boshlang.'
-  if(!a.toLowerCase().startsWith(tags[0]))return 'Birinchi teg '+tags[0]+'> bo‘lishi kerak.'
-  if(!a.toLowerCase().includes(tags.at(-1)))return 'Elementni '+tags.at(-1)+'> bilan yoping. / belgisiga e’tibor bering.'
-  if(ex.includes('=')&&!a.includes('='))return 'Atributning nomi va qiymati orasida = bo‘lishi kerak.'
-  return 'Matnni, teglar tartibini va katta-kichik harflarni namunadan tekshiring.'
+  const first=ex.match(/^<[a-z0-9]+/i)[0]
+  if(!a.toLowerCase().startsWith(first))return 'Birinchi tegni '+first+' bilan boshlang.'
+  if(ex.includes('</')&&!a.includes('</'))return 'Yopuvchi tegdagi / belgisini tekshiring.'
  }
- if(i<8){
-  if(!a.startsWith(ex[0]))return ex[0]==='.'?'Klass nomidan oldin nuqta yozing.':'ID nomidan oldin # yozing.'
-  if(!a.includes(':'))return 'Xossa va qiymat o‘rtasiga ikki nuqta qo‘ying.'
-  if(ex.includes('px')&&!/\dpx/.test(a))return 'O‘lcham bilan px orasida bo‘sh joy qoldirmang.'
- }else if(!a.startsWith(ex.split(' ')[0]))return 'Avval '+ex.split(' ')[0]+' kalit so‘zini yozing.'
- if(ex.includes('{')&&(!a.includes('{')||!a.includes('}')))return 'Figurali qavslarni tekshiring. Ochuvchi va yopuvchi qavslar juft bo‘ladi.'
- return 'Namuna bilan solishtiring. Nom, qiymat va amallar ketma-ketligini tekshiring.'
+ if(ex.includes('=')&&!a.includes('='))return 'Tenglik belgisi yetishmayapti.'
+ if(ex.includes(':')&&!a.includes(':'))return 'Ikki nuqta belgisini tekshiring.'
+ if(ex.includes('(')&&!a.includes('('))return 'Qavslarni tekshiring.'
+ return 'Namunadagi nom, qiymat va belgilar tartibini tekshiring.'
 }
-// The preview can use the course's static examples only. User text is never executed.
-export function preview(out,i,example){
+// Preview only fixed lesson examples. Never insert submitted text or execute it.
+export function preview(out,i,lines){
  out.innerHTML='<small>Natija</small><div></div>'
- const d=out.lastElementChild
- if(i<5){
-  d.innerHTML=example
-  d.querySelectorAll('a,button').forEach(e=>{e.tabIndex=-1;e.style.pointerEvents='none'})
+ const d=out.lastElementChild,code=lines.join(' ')
+ if(tech(i)==='HTML'&&i!==12){
+  d.innerHTML=code
+  d.querySelectorAll('a,button,input,form').forEach(e=>{e.tabIndex=-1;e.inert=true})
   return
  }
- if(i<8){
-  const m=example.match(/\{(.+)\}/)[1]
+ if(tech(i)==='CSS'&&![18,19].includes(i)){
+  const m=Array.from(code.matchAll(/\{([^}]+)\}/g),v=>v[1]).join(' ')
   d.innerHTML='<div class="demo"><span>Zirh</span></div>'
   const wrap=d.firstChild,obj=wrap.firstChild
-  if(i===7){wrap.style.cssText=m;wrap.style.height='70px'}
-  else obj.style.cssText=m
+  if(i===7||i===17){wrap.innerHTML='<span>A</span><span>B</span><span>C</span>';wrap.style.cssText=m;wrap.style.minHeight='65px';wrap.style.maxWidth='100%'}
+  else {obj.style.border='1px solid #8ca1bc';obj.style.cssText+=m}
   return
  }
- const output={
- 'let hp = 90;':'hp → 90','const skill = "Muz";':'skill → “Muz”',
- 'if (hp < 50) { heal(); }':'hp = 40 → heal() ishlaydi. hp = 70 → ishlamaydi.',
- 'if (mana >= 20) { block(); }':'mana = 20 → block() ishlaydi.',
- 'function hit(x) { return x * 2; }':'hit(5) → 5 × 2 → 10',
- 'function heal(x) { return x + 5; }':'heal(5) → 5 + 5 → 10',
- 'function hit(x) { return x * 3; }':'hit(5) → 5 × 3 → 15',
- 'for (let i = 0; i < 3; i++) { hit(); }':'i = 0, 1, 2 → hit() uch marta chaqiriladi.'
- }
- d.textContent=output[example]||'Buyruq to‘g‘ri yozildi.'
+ const results={8:'pulse = 123',9:'hp = 84',10:'150',11:'total = 84',12:'Rasm, izoh va boshqa faylga havola tayyor.',18:'Yuqoridan 5 px, chapdan 25 px.',19:'620 px va undan tor ekranda kenglik 81% bo‘ladi.',20:'3',21:'Qalqon',22:'Chaqmoq · lime',23:'Tugma ikki marta bosilganda “Muz” chiqadi.',24:'Minora Uchqun 245',25:'0 · 24 · 78 · 26',26:'2000',27:'20 XP dan yuqori natijalar orasidan ko‘pi bilan 4 ta satr.',28:'XP kamayish tartibida 16–18-o‘rinlar.',29:'Ikki martadan ko‘p yutganlar orasida har jamoaning eng katta XP si olinadi. Eng kichik ikki natija ko‘rinadi.'}
+ d.textContent=lines.length===3?results[i]:'Qator qabul qilindi · '+lines.length+' / 3'
 }

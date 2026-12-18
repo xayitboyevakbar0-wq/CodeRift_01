@@ -1,7 +1,8 @@
 import {env} from '../../../localdb.mjs'
 import {createGame,member,start,advance,respawn,stateFor} from '../../match.js'
+import {relay} from '../../relay.js'
 import {active,clean} from '../../field.js'
-import {alias} from '../../common.js'
+import {alias,ranks} from '../../common.js'
 const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})
 const err=msg=>reply({error:msg})
 const missing=()=>err('Bu xona topilmadi. Olti belgili kodni tekshiring.')
@@ -15,6 +16,9 @@ function expire(g,rows,now){
  if(!g.seats[g.host])g.host=g.seats.findIndex(Boolean)
  return changed
 }
+function stage(m){
+ return 3*m.correct+(m.steps.steps[m.correct].solo?2:m.steps.steps[m.correct].guided?1:0)
+}
 async function award(db,m){
  // CAS makes retries idempotent and preserves the best score earned in any room.
  for(let i=0;i<3;i++){
@@ -23,23 +27,29 @@ async function award(db,m){
   const save=JSON.parse(p.record)
   const best=m.best.map((v,j)=>Math.max(v,save.best[j]||0))
   for(let j=best.length;j<save.best.length;j++)best.push(save.best[j])
-  if(JSON.stringify(save.best)===JSON.stringify(best))return
+  let active=save.active?.course===13&&save.active.level===best.length?save.active:null
+  if(m.level===best.length&&stage(m)>(active?stage(active):0)){
+   active={course:13,level:m.level,correct:m.correct,steps:m.steps}
+  }
+  if(JSON.stringify(save.best)===JSON.stringify(best)&&active===save.active)return
   const xp=best.reduce((a,b)=>a+b,0)
-  const r=await db.prepare('UPDATE pilots SET version=version+1,record=?,xp=?,done=?,stamp=? WHERE id=? AND version=?').bind(JSON.stringify({best,active:null}),xp,best.length,Date.now(),m.id,p.version).run()
+  const r=await db.prepare('UPDATE pilots SET version=version+1,record=?,xp=?,done=?,stamp=? WHERE id=? AND version=?').bind(JSON.stringify({...save,best,active}),xp,best.length,Date.now(),m.id,p.version).run()
   if(r.meta.changes)return
  }
 }
 export async function POST(req){
- if(!req.headers.get('content-type')?.startsWith('application/json')||req.headers.get('sec-fetch-site')==='cross-site'||Number(req.headers.get('content-length'))>2800)return reply({},403)
+ if(!req.headers.get('content-type')?.startsWith('application/json')||req.headers.get('sec-fetch-site')==='cross-site'||Number(req.headers.get('content-length'))>49152)return reply({},403)
  const raw=await req.text()
- if(raw.length>2800)return reply({},413)
+ if(raw.length>49152)return reply({},413)
  let b
  try{b=JSON.parse(raw)}catch{return reply({},400)}
  if(!b||typeof b.key!=='string'||!/^[a-f0-9]{64}$/.test(b.key))return reply({},400)
  const db=env.DB,id=await digest(b.key),action=b.action,now=Date.now()
- if(!['create','peek','join','start','sync','leave','hint'].includes(action))return reply({},400)
+ if(action!=='voice'&&raw.length>2800)return reply({},413)
+ if(!['create','peek','join','start','sync','leave','hint','voice'].includes(action))return reply({},400)
  let code=action==='create'?makeCode():b.code
  if(typeof code!=='string'||!(/^[A-Z0-9]{6}$/).test(code))return missing()
+ if(action==='voice')return reply(await relay(db,id,b,now))
  const signal=code+id
  const attach=db.prepare('INSERT OR REPLACE INTO signals (id,room,stamp,packet) VALUES (?,?,?,?)').bind(signal,code,now,'{}')
  const select=db.prepare('SELECT state,revision,stamp FROM arenas WHERE code=?').bind(code)
@@ -51,7 +61,15 @@ export async function POST(req){
   const r=await db.batch([first,db.prepare('SELECT nickname,done,record FROM pilots WHERE id=?').bind(id)])
   profile=r[1].results[0]
  }
- const newMember=()=>member(id,profile.nickname,Number.isInteger(b.level)&&b.level>=0&&b.level<=profile.done&&b.level<12?b.level:Math.min(11,profile.done),JSON.parse(profile.record).best)
+ const newMember=()=>{
+  const {best,active}=JSON.parse(profile.record)
+  const level=Number.isInteger(b.level)&&b.level>=0&&b.level<=profile.done&&b.level<ranks.length?b.level:Math.min(ranks.length-1,profile.done)
+  const m=member(id,profile.nickname,level,best)
+  if(active?.course===13&&active.level===level&&level===best.length){
+   m.steps=active.steps;m.correct=active.correct
+  }
+  return m
+ }
  if(action==='create'){
   if(![2,3,4].includes(b.n)||!Number.isInteger(b.slot)||b.slot<0||b.slot>=b.n*4)return err('Jamoa va vazifani tanlang.')
   const g=createGame(b.n);g.host=b.slot;g.seats[b.slot]=newMember()
@@ -91,6 +109,7 @@ export async function POST(req){
    if(seat===b.slot||seat>=0&&g.started)return reply(stateFor(g,id,code,rev))
    if(g.seats[b.slot])return err('Bu o‘rinni boshqa o‘yinchi band qildi.')
    if(seat>=0)g.seats[seat]=null
+   await db.prepare('DELETE FROM signals WHERE id=?').bind('mic:'+code+':'+id).run()
    if(g.host<0||g.host===seat)g.host=b.slot
    g.seats[b.slot]=newMember()
    if(g.started){
@@ -98,8 +117,9 @@ export async function POST(req){
    }
    extra.push(attach);changes=true
   }else if(action==='leave'){
-   const old=g.seats[seat];if(old.award)await award(db,old)
+   const old=g.seats[seat];if(old.casts)await award(db,old)
    g.seats[seat]=null
+   await db.prepare('DELETE FROM signals WHERE id=?').bind('mic:'+code+':'+id).run()
    if(g.host===seat)g.host=g.seats.findIndex(Boolean)
    changes=true
   }else if(action==='start'){
@@ -126,12 +146,12 @@ export async function POST(req){
     if(!latest)return missing()
     const saved=JSON.parse(latest.state)
     const m=saved.seats.find(m=>m?.id===id)
-    if(m&&m.award>(b.seen||0))await award(db,m)
+    if(m&&m.casts>(b.seen||0))await award(db,m)
     return reply({...stateFor(saved,id,code,latest.revision,since),tickAge:now-saved.time})
    }
   }
   const m=g.seats.find(m=>m?.id===id)
-  if(m&&m.award>(b.seen||0))await award(db,m)
+  if(m&&(action==='hint'||m.casts>(b.seen||0)))await award(db,m)
   return reply({...stateFor(g,id,code,rev+Number(changes),since),tickAge:now-g.time})
  }
  return err('Xona yangilandi. Yana urinib ko‘ring.')

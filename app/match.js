@@ -124,7 +124,7 @@ function execute(g,u,m,o){
   const i=m.level,reward=max(prizes[i]/2,prizes[i]-5*m.steps.errors),gain=max(0,reward-(m.best[i]||0))
   m.best[i]=max(reward,m.best[i]||0);m.award++
   m.feedback+=' · '+ranks[i]+' +'+gain+' XP'
-  m.level=min(11,i+1);m.steps=make(m.level);m.correct=0
+  m.level=(i+1)%ranks.length;m.steps=make(m.level);m.correct=0
  }
 }
 function damage(g,u,v,dmg){
@@ -278,7 +278,7 @@ export function stateFor(g,id,code,rev,since=0){
  const seat=g.seats.findIndex(m=>m?.id===id),m=g.seats[seat],step=m?.steps.steps[m.correct]
  const result={code,rev,eliminated:g.bases.flatMap((b,i)=>active(b)?[]:[i]),n:g.n,host:g.host,started:g.started,winner:g.winner,seat,seats:g.seats.map(m=>m?.nick||''),tick:g.tick}
  if(!m)return result
- const mine={award:m.award,level:m.level,correct:m.correct,total:m.steps.steps.length,title:step.title,solo:!!step.solo,sample:step.guided&&!step.solo?step.answer:null,mode:step.mode,feedback:m.feedback,ack:m.ack,casts:m.casts,ready:m.ready}
+ const mine={lines:m.steps.steps.slice(0,m.correct).map(s=>s.answer),award:m.award,level:m.level,correct:m.correct,total:m.steps.steps.length,title:step.title,solo:!!step.solo,sample:step.guided&&!step.solo?step.answer:null,mode:step.mode,feedback:m.feedback,ack:m.ack,casts:m.casts,ready:m.ready}
  if(!g.started)return {...result,mine}
  if(seat%4===0){
   mine.planAck=m.planAck||0

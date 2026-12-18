@@ -275,3 +275,19 @@
  #front .abilities button{font-size:11px;padding:0 6px}
  #suitText{max-width:112px;white-space:nowrap;overflow:hidden}
 }
+
+#terminal .fileSteps{padding:10px 12px;border:1px solid #2b4564;background:#060f1d;border-radius:8px;margin:13px 0;font-size:13px}
+#terminal .fileSteps div{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.fileSteps small{color:#96bad7;white-space:nowrap}
+#terminal .fileSteps code{display:block;font-size:13px;padding:2px 0;color:#b0decc}
+#terminal .fileSteps i{color:#658098;font-style:normal;padding-right:10px;user-select:none}
+#terminal .fileSteps .writing{color:#6ee4ff;background:#122337}
+#terminal .orderLabel{margin-top:10px}
+#terminal .keys{flex-wrap:wrap}
+
+
+#front .deck button.micLive{border-color:#43edac;color:#62f8bc;background:#07392c}
+#front .deck button[data-q=voice]{gap:4px}
+#front .deck button[data-q=voice] kbd{font-size:12px}
+@media(max-width:840px),(pointer:coarse){#front .deck button[data-q=voice] kbd{display:none}}
+#exitBox .row{flex-wrap:wrap;gap:8px}

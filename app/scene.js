@@ -17,7 +17,7 @@ export function battle(view,opts){
  const hud=id('overlay'),c=hud.getContext('2d'),stage=view.parentNode
  let snap=opts.initial,me=snap.seat,team=me>>2,hero={...snap.me}
  const map=field(snap.n),w=world(view,hud,map),{camera}=w
- const buildings=decorate(w,map),{body,animate,muzzles,jets}=rig(w,opts.skin,team)
+ const buildings=decorate(w,map),{body,animate,muzzles,jets,helm}=rig(w,opts.skin,team)
  // Keep the camera clear of rails, glowing corners and other solid trim.
  const bounds={solids:map.solids.map(o=>({...o,w:o.w+.30,d:o.d+.30}))}
  function structures(v){
@@ -28,6 +28,11 @@ export function battle(view,opts){
  const actors=snap.units.map((u,j)=>j===me?null:remote(w,u)),audio=synth(opts.ctx)
  const ctl=new AbortController(),on=(t,k,fn)=>t.addEventListener(k,fn,{signal:ctl.signal})
  const sound=k=>{if(opts.sound())audio.play(k)}
+ function nearby(kind,s){
+  if(!opts.sound())return
+  const dx=s.x-hero.x,dz=s.z-hero.z,d=hypot(dx,s.y-hero.y,dz)
+  audio.play(kind,1/(1+(d/(kind==='heavy'?21:13))**2),(cos(yaw)*dx+sin(yaw)*dz)/max(1,d))
+ }
  let yaw=hero.yaw,pitch=-.042,cam=opts.cam,clock=0,ms=17,frame,last=0,done=false
  let drag=null,stick=[0,0],keys=new Set(),pose=0,seq=1,shot=0,hit=0,mark=0,down=0,kick=0,shoot=false,aiming=false,hand=0,noise=0
  let grounded=true,verticalError=0,nextShot=0,zoom=0,change=0
@@ -143,6 +148,7 @@ export function battle(view,opts){
  on(document,'visibilitychange',()=>{clear();audio.mix(false,false,0)})
  on(document,'keydown',e=>{
   if(id('controlsPanel')?.open)return
+  if(e.code==='KeyY'&&!e.repeat&&e.target.tagName!=='INPUT'){e.preventDefault();opts.keys('voice');return}
   if(e.code==='KeyP'&&!opts.disabled()&&!e.repeat&&e.target.tagName!=='INPUT'){e.preventDefault();opts.keys('settings');return}
   if(e.key==='Escape'){
    if(opts.disabled()){e.preventDefault();opts.keys('close')}
@@ -240,7 +246,7 @@ export function battle(view,opts){
   if(!p.hp||renewed||old.life!==p.life){pending=[];nextShot=0;delete presses.reload}
   else pending=pending.filter(r=>r.id>(p.handled||0))
   shotId=max(shotId,p.handled||0)
-  if(renewed){yaw=p.yaw;pitch=-.041;pose=0;clear();sound('boot')}
+  if(renewed){yaw=p.yaw;pitch=-.041;pose=0;clear()}
   if(!p.hp&&old.hp){clear();pose=0;down=0}
   if(p.reload&&!old.reload)sound('reload')
   if(renewed){
@@ -320,12 +326,12 @@ export function battle(view,opts){
    glow(q,min(H*.19,q.s*.21)*shot,'#ff9134')
   }
   function begin(s){
-   if(s.kind==='power'){sound('heavy');return V(s.x,s.y,s.z)}
+   if(s.kind==='power'){nearby('heavy',s);return V(s.x,s.y,s.z)}
    const local=s.from===me
    const barrel=local?muzzles[body.visible?0:1]:actors[s.from].muzzle
    const a=barrel.getWorldPosition(V())
    if(!local&&noise<=0&&hypot(hero.x-s.x,hero.z-s.z)<28){
-    sound(s.kind==='tank'||s.kind==='jet'?'heavy':'distant');noise=.116
+    nearby(s.kind==='tank'||s.kind==='jet'?'heavy':'distant',s);noise=.115+Math.random()*.046
    }
    // Don't bend an old shot toward a new position after a respawn.
    if(hypot(a.x-s.x,a.y-s.y,a.z-s.z)>3.85)return V(s.x,s.y,s.z)
@@ -360,7 +366,7 @@ export function battle(view,opts){
    if(own&&dealt)mark=.145
    if(s.confirmation){if(visible(pos))sparks(pos,'#ff4930',4);return}
    if(opts.sound()){
-    const volume=incoming?.74:own?(dealt?.63:.42):min(.44,(heavy?.56:.34)/(1+(range/10)**2))
+    const volume=incoming?.74:own?(dealt?.63:.42):min(.26,(heavy?.4:.215)/(1+(range/8)**2))
     audio.impact(incoming?'incoming':material,volume,pan)
    }
    if(!visible(pos))return
@@ -417,18 +423,39 @@ export function battle(view,opts){
    c.fillStyle=colors[b.t];c.fillText(label,q.x,q.y+font*.11)
    c.fillRect(q.x-len/2,q.y+font*.5,len*hp/(b.i===4?400:320),2.2*unit)
   }
+  const badges=[]
+  function nameplate(i,q){
+   const label=snap.seats[i],hue=colors[i>>2]
+   if(!label||!(q.s>0)||q.x<0||q.x>W||q.y<0||q.y>H)return
+   const size=clip(font+(q.s>24?1:0),12,18),live=opts.connected?.(i)
+   c.font='bold '+size+'px Arial'
+   const wid=Math.ceil(c.measureText(label).width)+18+(live?12:0),h=size+8
+   const x=clip(Math.round(q.x),wid/2+3,W-wid/2-3)
+   let y=Math.round(q.y)-h-4
+   for(let n=0;n<3&&badges.some(b=>abs(x-b.x)<(wid+b.wid)/2+3&&abs(y-b.y)<h+2);n++)y-=h+3
+   if(y<1)return
+   badges.push({x,y,wid})
+   c.fillStyle='#050e1eed';c.fillRect(x-wid/2,y,wid,h)
+   c.fillStyle=hue;c.fillRect(x-wid/2,y,3,h)
+   c.fillStyle='#f1f7ff';c.fillText(label,x+(live?-4:1),y+size+2)
+   if(live)disc(x+wid/2-9,y+h/2,3.1,'#48efac')
+  }
+  if(body.visible&&snap.me.hp&&snap.seats[me]){
+   helm.getWorldPosition(vec);vec.y+=.37
+   nameplate(me,project(vec))
+  }
   for(let i=0;i<actors.length;i++){
    let a=actors[i],u=snap.units[i]
    if(!a||!a.g.visible||!u[4])continue
-   const p=a.g.position,t=u[8],q=project(vec.set(p.x,p.y+(u[7]==='tank'?2.65:u[7]==='jet'?1.8:u[5]===2?.9:2.45),p.z))
-   if(q.s<0||q.y<0||q.y>H||q.x<0||q.x>W)continue
-   if(block(map,origin.x,origin.y,origin.z,p.x,vec.y-.69,p.z)<.986)continue
+   const p=a.g.position,t=u[8],human=snap.seats[i]&&a.head
+   if(human)a.head.getWorldPosition(vec)
+   else vec.set(p.x,p.y+(u[7]==='tank'?2:u[7]==='jet'?1.1:u[5]===2?.42:1.72),p.z)
+   if(block(map,origin.x,origin.y,origin.z,vec.x,vec.y,vec.z)<.986)continue
+   vec.y+=human?.39:.67
+   const q=project(vec)
+   if(!(q.s>0)||q.y<0||q.y>H||q.x<0||q.x>W)continue
    const hue=colors[t]
-   if(snap.seats[i]&&q.s>15){
-    c.font='bold '+font+'px Arial';c.fillStyle='#071224ce'
-    const name=snap.seats[i],wid=c.measureText(name).width+12
-    c.fillRect(q.x-wid/2,q.y-font*1.4,wid,font*1.3);c.fillStyle=hue;c.fillText(name,q.x,q.y-font*.42)
-   }
+   if(human)nameplate(i,q)
    const r=clip(q.s*.31,4,17)
    line(q.x-r,q.y,q.x+r,q.y,'#09152dce',5*unit)
    line(q.x-r,q.y,q.x-r+2*r*u[4]/({bot:66,player:125,tank:380,jet:210}[u[7]]),q.y,hue,2.38*unit)
@@ -550,10 +577,10 @@ export function battle(view,opts){
    if(depth<.05&&abs(p.y-hero.y)<2.25&&hypot(dx,dz)<(isTank?5.3:4.1)&&
     abs(dx*cos(yaw)+dz*sin(yaw)-min(1,-depth*.28))<(isTank?2.2:.63))a.g.visible=false
   }
-  audio.mix(opts.sound()&&snap.winner<0,hero.fly>0,hero.speed)
+  audio.mix(!document.hidden&&opts.sound()&&snap.winner<0,hero.fly>0,hero.speed)
   w.draw(yaw,pitch,clock,ms);paint(dt)
   frame=requestAnimationFrame(loop)
  }
- hand=height(hero);mag();sound('boot');loop(performance.now())
- return {input:networkInput,update,lastEvent:rounds.cursor,release,resume:mouse.resume,camera(v){cam=v;arm=1;overShoulder=cam===3;sound('lock')},stop(){done=true;cancelAnimationFrame(frame);clear();mouse.stop();ctl.abort();audio.stop();w.dispose()}}
+ hand=height(hero);mag();loop(performance.now())
+ return {input:networkInput,update,lastEvent:rounds.cursor,release,resume:mouse.resume,camera(v){cam=v;arm=1;overShoulder=cam===3},stop(){done=true;cancelAnimationFrame(frame);clear();mouse.stop();ctl.abort();audio.stop();w.dispose()}}
 }

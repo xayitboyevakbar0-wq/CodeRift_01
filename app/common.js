@@ -1,34 +1,70 @@
-export const ranks=['Intern I','Intern II','Junior I','Junior II','Middle I','Middle II','Senior I','Senior II','Tech Lead','Staff Engineer','Principal Engineer','CTO']
-export const prizes=[100,120,140,160,180,200,220,240,260,280,300,400]
+import {examples} from './examples.js'
+export const ranks=['Intern I','Intern II','Junior I','Junior II','Middle I','Middle II','Senior I','Senior II','Tech Lead','Staff Engineer','Principal Engineer','CTO','UI Lead','UX Engineer','Web Architect','Design Engineer','UI Architect','Layout Lead','Platform Lead','Web Lead','JS Specialist','App Architect','Frontend Lead','Product Lead','Backend Dev','Backend Lead','System Architect','Data Engineer','Data Lead','Chief Architect']
+export const prizes=ranks.map((_,i)=>i===29?800:i>=11?400+(i-11)*20:100+i*20)
 export const alias=['Neon','Zero','Luna','Orbit','Pixel','Delta','Atlas','Byte','Orion','Nova','Cyber','Turbo','Echo','Sky']
 export const format=i=>String(i).padStart(2,'0')
 export const beasts=['Temir ajdar','Tungi ajdar','Bo‘ron ajdari']
-export const tech=i=>i<5?'HTML':i<8?'CSS':'JavaScript'
-export const lessons=[
-['Birinchi HTML kodingiz','HTML brauzerga sahifa tuzilishini bildiradi. Burchakli qavslar ichidagi belgi teg deyiladi. h1 asosiy sarlavha, p esa xatboshi yaratadi. Matnni ochuvchi va yopuvchi teg orasiga yozing. Yopuvchi tegda / bor.',['<h1>Himoya</h1>','<p>Qalqon</p>']],
-['Ichma-ich elementlar','Bo‘limni section, umumiy konteynerni div bilan belgilang. Ichki element birinchi yopiladi. h2 ikkinchi darajali sarlavha, p esa xatboshi.',['<div><p>Muz</p></div>','<section><h2>Sehr</h2></section>']],
-['Tugma va havola','button tugma hosil qiladi. a havola yaratadi. href qayerga o‘tishni bildiradi. # belgisi shu sahifadagi id ni ko‘rsatadi.',['<button>Hujum</button>','<a href="#uy">Qaytish</a>']],
-['Atributlar','class bir nechta elementni guruhlaydi. id sahifadagi yagona elementni belgilaydi. Atributni ochuvchi teg ichida yozing.',['<div class="ice">Muz</div>','<p id="hp">Kuch</p>']],
-['Ro‘yxat','ul belgili, ol raqamlangan ro‘yxat yaratadi. Har bir bandni alohida li bilan o‘rang. Elementlar tartibini saqlang.',['<ul><li>Muz</li><li>Nur</li></ul>','<ol><li>Yer</li><li>Suv</li></ol>']],
-['Ranglar','CSS sahifa ko‘rinishini boshqaradi. Avval qaysi element o‘zgarishini yozing. So‘ng figurali qavs ichida xossa va uning qiymatini ikki nuqta bilan ajrating. Nuqta klassni tanlaydi. color matn rangini, background fonni o‘zgartiradi.',['.ice { color: blue; }','.wall { background: red; }']],
-['O‘lcham va bo‘shliq','ID selektori # bilan boshlanadi. width kenglik, padding ichki bo‘shliq, margin esa tashqi bo‘shliq. px piksel birligi.',['#shield { width: 90px; }','#orb { padding: 8px; }','#fire { margin: 4px; }']],
-['Moslashuvchan joylashuv','Avval display: flex yozing. justify-content asosiy o‘qda, align-items esa ko‘ndalang o‘qda joylashtiradi. center markazni bildiradi.',['.team { display: flex; justify-content: center; }','.team { display: flex; align-items: center; }']],
-['O‘zgaruvchilar','JavaScript sahifaga harakat qo‘shadi. O‘zgaruvchi qiymatni nom bilan saqlaydi. = orqali qiymat beriladi. let o‘zgarishi mumkin bo‘lgan qiymatni, const qayta tayinlanmaydigan qiymatni e’lon qiladi. Son qo‘shtirnoqsiz, matn qo‘shtirnoqda yoziladi.',['let hp = 90;','const skill = "Muz";']],
-['Shartli himoya','if «agar» degani. if dan so‘ng shartni qavs ichida yozing. < kichik, > katta, >= katta yoki teng degani. Shart rost bo‘lsa, figurali qavsdagi buyruq ishlaydi. heal() kabi yozuv funksiyani chaqiradi.',['if (hp < 50) { heal(); }','if (mana >= 20) { block(); }']],
-['Funksiyalar','Funksiya qayta ishlatish mumkin bo‘lgan buyruqlar guruhidir. function dan keyin nomni va qavsda kiruvchi qiymat nomini yozing. return natijani qaytaradi. * ko‘paytirish, + qo‘shish, - ayirishni bildiradi.',['function hit(x) { return x * 2; }','function heal(x) { return x + 5; }']],
-['Yakuniy sinov','for siklida boshlang‘ich qiymat, davom etish sharti va qadam beriladi. i noldan boshlansa, i < 3 sharti bilan amal 3 marta bajariladi. Jang oxirida HTML, CSS va JavaScript bilimlaringizni birlashtiring.',['for (let i = 0; i < 3; i++) { hit(); }','.orb { color: blue; }','<h1>G‘alaba</h1>','function hit(x) { return x * 3; }']]
+export const chapters=[
+ [0,'HTML','Sahifa tuzilishi','#52d7ff'],[5,'CSS','Dizayn asoslari','#53e6b0'],[8,'JavaScript','Dasturlash mantig‘i','#ffcc75'],
+ [12,'HTML','Interaktiv sahifa','#6bbcff'],[15,'CSS','Moslashuvchan dizayn','#54dbbc'],[20,'JavaScript','Interaktiv dastur','#ffbb6e'],
+ [24,'Python','Ma’lumotlar bilan ishlash','#bd9eff'],[27,'SQL','Ma’lumotlar bazasi','#ff92ac']
 ]
-// Only compare tokens in the small teaching language. Player input is never run.
+export const chapter=i=>chapters.findLast(([start])=>i>=start)
+export const tech=i=>chapter(i)[1]
+export const symbols=i=>({
+ HTML:['<','>','/','=','"','#'],CSS:['.','#','{','}',':',';','-','%','(',')'],
+ JavaScript:['(',')','{','}','[',']',';','=','"','+','<','>'],
+ Python:['(',')','[',']',':',',','=','"','+','*'],SQL:['(',')',',',';','>','=']
+}[tech(i)])
+const topics=[
+['Birinchi HTML kodingiz','HTML sahifa tuzilishini bildiradi. h1 asosiy sarlavha, h2 kichikroq sarlavha, p xatboshi. strong muhim matnni, em urg‘uni bildiradi. Matnni ochuvchi va yopuvchi teg orasiga yozing. Yopuvchi tegda / bor.'],
+['Ichma-ich elementlar','header sahifa boshi, footer quyi qism, section bo‘lim, article mustaqil yozuv, div esa umumiy konteyner. small izoh yozadi. Avval ichki, keyin tashqi tegni yoping.'],
+['Tugma va havola','id sahifadagi joyni nomlaydi. a tegidagi href qiymatiga # va id yozsangiz, havola o‘sha joyga olib boradi. button tugma yaratadi.'],
+['Atributlar','class bir nechta elementni guruhlaydi. id bitta elementni belgilaydi. title kursor bilan ko‘rsatiladigan izoh. Atributni ochuvchi teg ichiga yozing. span matn bo‘lagini belgilaydi.'],
+['Ro‘yxatlar','ul belgili, ol raqamlangan ro‘yxat yaratadi. Har bir bandni alohida li bilan o‘rang. h2 yoki h3 ro‘yxat sarlavhasini ko‘rsatadi.'],
+['Ranglar','CSS element ko‘rinishini o‘zgartiradi. Nuqta klassni tanlaydi. Figurali qavs ichida xossa va qiymatni ikki nuqta ajratadi. color matnga, background fonga, border-color esa mavjud chegaraga rang beradi.'],
+['O‘lcham va bo‘shliq','ID selektori # bilan boshlanadi. width kenglik, height balandlik, padding ichki bo‘shliq, margin tashqi bo‘shliqni belgilaydi. px son bilan birga yoziladi.'],
+['Flexbox','display qiymati flex yoki inline-flex bo‘lsa, ichki elementlar moslashuvchan joylashadi. justify-content asosiy o‘qni, align-items ko‘ndalang o‘qni boshqaradi. center markazlaydi, space-between oraliqlarni tenglaydi.'],
+['O‘zgaruvchilar','JavaScript’da let o‘zgaruvchini, const qayta tayinlanmaydigan qiymatni e’lon qiladi. Sonni tirnoqsiz, matnni tirnoqda yozing. = dan o‘ngdagi qiymat chapdagi nomga saqlanadi.'],
+['Shart va muqobil yo‘l','if shartni tekshiradi. > katta, >= katta yoki teng degani. Shart rost bo‘lsa birinchi blok, aks holda else bloki ishlaydi. += qiymatga son qo‘shadi.'],
+['Funksiya va natija','function dan keyin nomni, qavs ichida parametrni yozing. return natijani qaytaradi. Funksiyani nomi va qavs orqali chaqiring. console.log natijani chiqaradi.'],
+['Takrorlash sikli','for qavsida hisoblagichning boshlang‘ich qiymati, shart va qadam turadi. Ularni nuqtali vergul bilan ajrating. i++ va i += 1 bir qadam oldinga siljitadi. Sikl tanasi figurali qavs ichida yoziladi.'],
+['Tasvir va muqobil matn','img tegida src faylni, alt tasvirning matnli tavsifini bildiradi. img yopuvchi teg talab qilmaydi. small bilan izoh qo‘shing, a orqali boshqa tasvirni oching.'],
+['Kiritish formasi','form ma’lumot yig‘adi. label dagi for qiymati input ning id qiymatiga mos bo‘lsin. type kiritish turini belgilaydi. input yopilmaydi. submit tugmasi formani yuboradi.'],
+['Ma’lumotlar jadvali','table ichida caption sarlavha beradi. tr bitta qator, th ustun sarlavhasi, td esa ma’lumot katagi. Ichki teglarni birinchi yoping.'],
+['Chegara va blok modeli','border da qalinlik, chiziq turi va rang ketma-ket yoziladi. border-radius burchaklarni yumaloqlaydi. box-sizing uchun border-box o‘lchamga chegara va ichki bo‘shliqni ham qo‘shadi.'],
+['Matn ko‘rinishi','font-size harf o‘lchamini, font-weight qalinlikni, text-align matnning gorizontal joylashuvini belgilaydi. Qalinlik uchun bold yoki son ishlating.'],
+['Grid ustunlari','display orqali grid yoki inline-grid ni tanlang. grid-template-columns da repeat(3, 1fr) uchta teng ustun beradi. gap kataklar orasidagi masofani belgilaydi.'],
+['Ekrandagi joylashuv','position qiymati fixed bo‘lsa element ekranga, absolute bo‘lsa eng yaqin joylashuv konteyneriga bog‘lanadi. top va bottom vertikal, left va right gorizontal masofadir.'],
+['Media so‘rovi','@media ichida max-width sharti ko‘rsatilgan kenglik va undan tor ekranlarga tegishli. Ichiga yangi CSS qoidasini yozing. Ikkala blokni ham yoping.'],
+['Massiv va indeks','Kvadrat qavs ichida qiymatlarni vergul bilan ajrating. push yangi element qo‘shadi. Birinchi element indeksi 0, ikkinchisi 1. console.log tanlangan qiymatni chiqaradi.'],
+['Obyekt xossalari','Obyekt figurali qavs ichida kalit va qiymatlarni saqlaydi. Ularni ikki nuqta bilan ajrating. Obyekt nomidan keyin nuqta orqali xossani tanlang va += bilan yangilang.'],
+['DOM va interfeys','document.querySelector CSS selektori orqali elementni topadi. textContent uning matnini, style.color esa rangini o‘zgartiradi. Kod ishlashi uchun sahifada mos element bo‘lishi kerak.'],
+['Tugma hodisasi','Tugmani tanlab, funksiya yarating. addEventListener ichida hodisa nomini tirnoqda va funksiya nomini qavssiz yozing. click bir marta, dblclick ikki marta bosilganda ishlaydi.'],
+['Python o‘zgaruvchilari','Python’da o‘zgaruvchi oldiga let yozilmaydi. Matnni tirnoqda yozing. * ko‘paytiradi. print ichida qiymatlarni vergul bilan ajratsangiz, ular oraliq bilan chiqadi.'],
+['Ro‘yxat bo‘ylab yurish','Kvadrat qavs ro‘yxat tuzadi. append oxiriga qiymat qo‘shadi. for p in points har bir qiymatni p ga oladi. Bir qatorli siklda ikki nuqtadan keyin amalni yozing.'],
+['Python funksiyasi','def funksiyani ochadi. Parametrga = yordamida standart qiymat bering. Ikki nuqtadan keyingi return qatori to‘rt bo‘sh joy ichkaridan boshlanadi. Jangda bu chekinishni muharrir qo‘yadi.'],
+['SQL orqali tanlash','players jadvalida name, xp, wins va team ustunlari bor. SELECT ustunlarni, FROM jadvalni belgilaydi. WHERE satrlarni saralaydi. LIMIT natija sonini cheklaydi.'],
+['Saralash va sahifalash','AS ustunga vaqtinchalik nom beradi. ORDER BY da ASC o‘sish, DESC kamayish tartibi. LIMIT natijalar sonini, OFFSET o‘tkazib yuboriladigan satrlarni bildiradi.'],
+['Jamoalar bo‘yicha hisob','SUM yig‘indini, MAX eng yuqori qiymatni qaytaradi. WHERE dan keyin GROUP BY bilan bir jamoaning satrlarini birlashtiring. ORDER BY da hisoblangan ustun taxallusidan foydalaning.']
+]
+export const lessons=topics.map(([name,description],i)=>[name,description,examples[i]])
+// Compare short exercises as data. Never execute submitted JavaScript, SQL or HTML.
 export function matches(i,text,expected){
+ const lang=tech(i)
  const norm=a=>a.trim().replace(/[‘’]/g,"'").replace(/[“”]/g,'"')
- if(i<5){
- const canon=a=>norm(a).replace(/'([^']*)'/g,'"$1"').replace(/\s*=\s*/g,'=').replace(/\s+>/g,'>').replace(/>\s+</g,'><').replace(/>\s+/g,'>').replace(/\s+</g,'<').replace(/<\/?[a-zA-Z0-9]+/g,x=>x.toLowerCase()).replace(/\s+/g,' ')
- return canon(text)===canon(expected)
+ if(lang==='HTML'){
+  const canon=a=>norm(a).replace(/'([^']*)'/g,'"$1"').replace(/\s*=\s*/g,'=').replace(/\s+>/g,'>').replace(/>\s+/g,'>').replace(/\s+</g,'<').replace(/<\/?[a-zA-Z0-9]+/g,x=>x.toLowerCase()).replace(/\s+/g,' ').replace(/(<(?:img|input)\b[^>]*?)\s*\/>/gi,'$1>')
+  return canon(text)===canon(expected)
  }
- if(i<8){
- const canon=a=>norm(a).replace(/\s*([{}:;])\s*/g,'$1').replace(/;}/g,'}')
- return canon(text)===canon(expected)
+ if(lang==='CSS'){
+  const canon=a=>norm(a).replace(/\s*([{}:;,])\s*/g,'$1').replace(/;}/g,'}').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/\s+/g,' ')
+  return canon(text)===canon(expected)
  }
- const tokens=a=>norm(a).replace(/'([a-zA-Z]+)'/g,'"$1"').replace(/;\s*}/g,'}').replace(/;$/,'').match(/"[^"]*"|[a-zA-Z_$][\w$]*|\d+|>=|\+\+|\S/g)
+ const tokens=a=>{
+  let s=norm(a).replace(/'([^']*)'/g,'"$1"').replace(/;\s*}/g,'}').replace(/;$/,'')
+  if(lang==='SQL')s=s.toLowerCase()
+  return s.match(/"[^"]*"|[a-zA-Z_$][\w$]*|\d+|>=|\+\+|\+=|\S/g)
+ }
  return JSON.stringify(tokens(text))===JSON.stringify(tokens(expected))
 }

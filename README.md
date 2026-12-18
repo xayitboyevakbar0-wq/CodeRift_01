@@ -1,8 +1,8 @@
 # CodeRift · Kod jangi
 
-**[ZIP yuklab olish](https://github.com/xayitboyevakbar0-wq/CodeRift_01/archive/refs/heads/main.zip)** · **[Brauzerda o‘ynash](https://coderift-uz.tuftedbuckle3.chatgpt.site)** · 1.2 · O‘zbek tilida · Kompyuter va telefon
+**[ZIP yuklab olish](https://github.com/xayitboyevakbar0-wq/CodeRift_01/archive/refs/heads/main.zip)** · **[Brauzerda o‘ynash](https://coderift-uz.tuftedbuckle3.chatgpt.site)** · 1.3 · O‘zbek tilida · Kompyuter va telefon
 
-CodeRift jamoaviy 3D o‘yin orqali HTML, CSS va JavaScript asoslarini mashq qilishga yordam beradi. O‘yinchi kod yozganda uning jamoasi o‘yinda yordam oladi. Piyoda askarlarni chaqiradi, tank va aviatsiya rollari texnikani ishga tushiradi, muhandis esa bazani tiklaydi.
+CodeRift jamoaviy 3D o‘yin orqali HTML, CSS, JavaScript, Python va SQL asoslarini mashq qilishga yordam beradi. O‘yinchi kod yozganda uning jamoasi o‘yinda yordam oladi. Piyoda askarlarni chaqiradi, tank va aviatsiya rollari texnikani ishga tushiradi, muhandis esa bazani tiklaydi.
 
 ![CodeRift jamoasi](public/squad.webp)
 
@@ -14,7 +14,16 @@ CodeRift jamoaviy 3D o‘yin orqali HTML, CSS va JavaScript asoslarini mashq qil
 4. **Jangni boshlash** tugmasini bosing. **T** orqali terminalni oching. Vazifada so‘ralgan kodni yozing. “Yordam”dan foydalansangiz, keyin shunga o‘xshash vazifani mustaqil bajarasiz.
 5. **M** bilan otryad xaritasini oching. Raqamli belgini kerakli joyga suring yoki bir nechta askarni tanlab, xaritada nuqtani bosing. **Buyruq berish** bilan tasdiqlang.
 
-O‘yinda 2–4 jamoa, har birida 4 ta o‘yinchi o‘rni va 6 ta asosiy askar bor. Piyoda rolida kod orqali 3 tagacha qo‘shimcha askarni chaqirish mumkin. 12 daraja davomida 37 ta asosiy topshiriq, mustaqil sinovlar va XP reytingi mavjud.
+O‘yinda 2–4 jamoa, har birida 4 ta o‘yinchi o‘rni va 6 ta asosiy askar bor. Piyoda rolida kod orqali 3 tagacha qo‘shimcha askarni chaqirish mumkin. 8 bo‘lim va 30 daraja davomida 90 ta asosiy topshiriq, mustaqil sinovlar va XP reytingi mavjud.
+
+## Yangiliklar
+
+- Bir darajada bitta kichik loyihani uch qadamda tuzasiz. Joriy darajangizda har bir tasdiqlangan qator saqlanadi. Shu brauzerda boshqa xonaga o‘tsangiz, oldingi qatorlar va mustaqil sinov ham saqlanadi. O‘tilgan bosqichlarni takrorlash va erkin mashqlar asosiy natijani o‘zgartirmaydi. Eng yaxshi XP reytingda turadi.
+- Misol uchun, HTML formasi uchun birinchi qadamda yorliq, ikkinchisida kiritish maydoni, uchinchisida tugma yozasiz. Bir jangda bir nechta qadamni bajarish mumkin.
+- O‘yinchi taxalluslari personaj boshining tepasida ko‘rinadi. O‘z taxallusingizni V orqali uchinchi shaxs ko‘rinishida ko‘rasiz.
+- **Y** yoki mikrofon tugmasi orqali jamoadoshlar ovozli suhbatga kiradi. Har bir ishtirokchi alohida rozilik beradi. Mikrofon avval o‘chiq. Yana **Y** ni bosish, boshqa varaqqa o‘tish yoki jangdan chiqish mikrofonni o‘chiradi. Mikrofon uchun HTTPS yoki localhost va brauzer ruxsati kerak.
+- Ovoz WebRTC orqali bevosita jamoadoshlar orasida uzatiladi. Bevosita aloqa bo‘lmasa, ovoz bo‘laklari qurilmada shifrlanib, vaqtinchalik server orqali yetkaziladi. Bu usulda biroz kechikish bo‘lishi mumkin. Ishtirokchilar bir-birining tarmoq manzilini bilishi mumkin. Faqat tanish o‘yinchilar bilan xonani ulashing. Serverda ochiq ovoz va yopiq kalitlar saqlanmaydi. Ulanish uchun Google STUN ishlatiladi. TURN serveri ulanmaganligi sababli ayrim tarmoqlarda ovozli aloqa cheklanishi mumkin.
+- **P** menyusida o‘yin effektlari va suhbat ovozi alohida sozlanadi. Effektlar uchun qisqa, dasturda hosil qilingan tovushlar ishlatiladi. Menyu va muvaffaqiyat bildirishnomalari jim.
 
 ## Loyihani yuklab olish
 
@@ -41,6 +50,7 @@ Mahalliy server odatda faqat shu kompyuterdan ochiladi. Profil va natijalar biri
 | Sichqoncha, C | Atrofga qarash, kursorni ko‘rsatish yoki yashirish |
 | V | Birinchi yoki uchinchi shaxs kamerasini tanlash |
 | T | Kod terminalini ochish |
+| Y | Jamoa ovozli chatiga kirish yoki undan chiqish |
 | M | Piyoda rolida otryad xaritasini ochish |
 | P, Tab | Sozlamalar, jamoalar hisobi |
 
@@ -49,6 +59,7 @@ Telefonda ekrandagi **Xarita** va **Kod yozish** tugmalaridan foydalaning. Telef
 ## Dasturchilar uchun
 
 - `app/common.js`, `app/tasks.js` va `app/study.js` darslar, vazifalar va javoblarni tekshirishni boshqaradi.
+- Dars namunalarini yangilash uchun `node scripts/examples.mjs` buyrug‘ini bajaring.
 - `app/match.js`, `app/board.js`, `app/patrol.js` va `app/tactics.js` jang, xarita va botlar harakatiga javob beradi.
 - `app/scene.js`, `app/models.js` va `app/air.js` 3D sahna, personajlar va parvozni chizadi.
 - `start.mjs`, `localdb.mjs`, `app/api/` va `drizzle/` mahalliy server va SQLite bazasi bilan ishlaydi.

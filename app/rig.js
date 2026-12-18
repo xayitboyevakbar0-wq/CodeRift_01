@@ -135,5 +135,5 @@ export function rig(w,skin,variant){
     reload*.59-change*.28-.024*twist*steady-.033*swing*steady)
   return contact&&transfer>.6&&!death
  }
- return {body,animate,jets,muzzles}
+ return {body,animate,jets,muzzles,helm}
 }

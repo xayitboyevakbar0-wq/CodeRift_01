@@ -3,7 +3,7 @@ import {alias} from '../../common.js'
 const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})
 function summary(p,game){
  const {nickname,tag,avatar,xp,done,version}=p
- const round=null
+ const round=game.active?.course===13?{at:game.active.correct,solo:!!game.active.steps.steps[game.active.correct].solo}:null
  return {nickname,tag,avatar,xp,done,version,round,best:game.best}
 }
 const sum=best=>best.reduce((a,b)=>a+b,0)

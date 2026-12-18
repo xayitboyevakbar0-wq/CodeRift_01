@@ -1,13 +1,14 @@
+import {teamVoice} from './voice.js'
 import {makeBoard} from './board.js'
 import {showSettings} from './settings.js'
 import {teams,colors,roles,skills,poses,total,coreOpen,active,countOn,maxPart} from './field.js'
-import {lessons,tech,ranks} from './common.js'
+import {lessons,tech,ranks,symbols,format} from './common.js'
 import {icon as I} from './icons.js'
 import {battle} from './scene.js'
 const el=s=>document.getElementById(s)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(k,v,cls='minor')=>`<button type="button" class="${cls}" data-q="${k}" ${labels[k]?`title="${labels[k]}"`:''}>${v}</button>`
-const labels={board:'Otryad xaritasi · M',settings:'Sozlamalar · P',askexit:'Jangdan chiqish',audio:'Ovozni boshqarish',score:'Hisob · Tab',cam:'Kamerani almashtirish · V',invite:'Xona havolasini nusxalash',code:'Kod yozish · T',close:'Yopish'}
+const labels={voice:'Jamoa ovozi · Y',board:'Otryad xaritasi · M',settings:'Sozlamalar · P',askexit:'Jangdan chiqish',audio:'Ovozni boshqarish',score:'Hisob · Tab',cam:'Kamerani almashtirish · V',invite:'Xona havolasini nusxalash',code:'Kod yozish · T',close:'Yopish'}
 const signs=['team','shield','jet','code']
 const each=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const clock=x=>Math.floor(x/600)+':'+String(Math.floor(x/10)%60).padStart(2,'0')
@@ -17,7 +18,7 @@ export function squad(opts){
  let n=2,slot=0,join=opts.join,code=opts.room||'',snap=null,inside=false,view=null,timer,closed=false,busy=false,serial=0
  let open=false,target=0,send=null,submitted=0,seen=0,delay=0,errors=0,asking=false,waiting=false,cam=opts.cam
  let closeSettings=null,board=null,plan=null
- let ctx=opts.ctx,terminalState=''
+ let ctx=opts.ctx,terminalState='',voice=null
  const statusKey=()=>snap.mine.casts+':'+Number(!!snap.mine.sample)+':'+snap.bases.map((b,i)=>active(b)?(coreOpen(b)?b.mask[team()]:-1):-2).join(',')
  const readyAudio=()=>{try{ctx??=new AudioContext({latencyHint:'interactive'});if(ctx.state==='suspended')ctx.resume()}catch{}}
  const role=()=>slot%4,team=()=>slot>>2
@@ -27,7 +28,7 @@ export function squad(opts){
   try{await navigator.clipboard.writeText(link);toast('Xona havolasi nusxalandi')}catch{window.prompt('Xona havolasi',link)}
  }
  async function request(action,extra={}){
-  let res=await fetch('/api/squad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key,code,slot,n,level:opts.level,seen,...extra}),signal:AbortSignal.timeout(6800),keepalive:action==='leave'})
+  let res=await fetch('/api/squad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key,code,slot,n,level:opts.level,seen,...extra}),signal:AbortSignal.timeout(6800),keepalive:action==='leave'||!!extra.off})
   if(!res.ok)throw Error('Aloqa uzildi. Qayta urinib ko‘ring.')
   let v=await res.json()
   if(v.error)throw Error(v.error)
@@ -39,7 +40,7 @@ export function squad(opts){
  }
  function stop(){
   if(closed)return
-  closed=true;closeSettings?.();clearTimeout(timer);view?.stop();view=null;controller.abort()
+  closed=true;voice?.stop();closeSettings?.();clearTimeout(timer);view?.stop();view=null;controller.abort()
  }
  function setup(){
   const inRoom=inside&&snap,can=valid(),hasJoin=join&&!snap
@@ -69,7 +70,7 @@ export function squad(opts){
    <p>${hasJoin?'Jamoani va bo‘sh rolni tanlang. Do‘stlaringiz bilan bitta maydonda jang qiling.':skills[role()]}</p>
    <div class="baseDemo">${each(4,i=>`<i style="color:${colors[team()]}">${i+1}</i>`)}<i>${I('lock',19)}</i></div>
    <p>Raqibning 4 bo‘limini buzing. 5-bo‘limni ochgach, har bir rol o‘sha bazaga bittadan to‘g‘ri kod yuborsin.</p>
-   <div class="tutorial">${role()===0?'<kbd>M</kbd> Xarita ':''}<kbd>T</kbd> Kod yozish <kbd>V</kbd> Kamera</div>
+   <div class="tutorial">${role()===0?'<kbd>M</kbd> Xarita ':''}<kbd>T</kbd> Kod yozish <kbd>V</kbd> Kamera <kbd>Y</kbd> Ovoz</div>
    </div>
   </aside></div></div></div>`
   if(hasJoin)el('roomCode').focus()
@@ -142,7 +143,7 @@ export function squad(opts){
   app.innerHTML=`<div id="front" style="--t:${colors[team()]}">
    <canvas class="skybox"></canvas><canvas id="arena" tabindex="0" aria-label="Jang maydoni"></canvas><canvas id="overlay"></canvas>
    <div class="hudtop"><div class="baseStrip" id="strip"></div>
-    <div class="deck">${btn('invite',I('share',16)+'<b>'+code+'</b>')}${btn('settings',I('settings',18))}${btn('audio',I(opts.getSound()?'audio':'mute',17))}${btn('score',I('team',18))}${btn('askexit',I('exit',18))}</div>
+    <div class="deck">${btn('invite',I('share',16)+'<b>'+code+'</b>')}${btn('settings',I('settings',18))}${btn('voice',I('micOff',17))}${btn('audio',I(opts.getSound()?'audio':'mute',17))}${btn('score',I('team',18))}${btn('askexit',I('exit',18))}</div>
    </div>
    <div id="statsPanel" hidden></div><div id="radio"></div><div id="notice"></div><div id="alert"></div>
    <div class="suit"><div id="life"></div><div id="suitText"></div></div>
@@ -152,7 +153,18 @@ export function squad(opts){
    <div class="pad">${pad('stick','<i id="nub"></i>')}<div>${pad('KeyF','Uchish')}${pad('KeyR','O‘qdon')}${pad('KeyB','Egilish')}${pad('KeyX','Yotish')}${pad('ControlLeft','Cho‘kish')}${pad('KeyZ','O‘tirish')}${pad('aim','Nishon')}${pad('Space','↑')}${pad('shoot','Otish')}</div></div>
    <section id="terminal" hidden></section><div id="sheet" hidden></div>
   </div>`
-  view=battle(el('arena'),{ctx,wake,skin:opts.skin,cam,sound:opts.getSound,keys:run,disabled:()=>!!closeSettings||open||!el('sheet')?.hidden||!!el('exitBox'),target:()=>target,initial:v})
+  const mic=app.querySelector('[data-q="voice"]')
+  function showVoice(mode,count){
+   const on=mode==='on',waiting=mode==='waiting'
+   const title=on?'Mikrofon yoqilgan · '+count+' ta jamoadosh · Y bilan o‘chirish':waiting?'Ruxsat kutilmoqda · Y bilan bekor qilish':'Ovozli chat · Y'
+   if(mic.title===title)return
+   mic.title=title;mic.setAttribute('aria-label',title);mic.setAttribute('aria-pressed',String(on))
+   mic.classList.toggle('micLive',on)
+   mic.innerHTML=I(on?'mic':'micOff',17)+(on?'<span>'+count+'</span>':waiting?'…':'<kbd>Y</kbd>')
+  }
+  showVoice('off',0)
+  voice=teamVoice({seat:slot,ctx,notice:notify,render:showVoice,request:data=>request('voice',data)})
+  view=battle(el('arena'),{ctx,wake,connected:i=>voice.connected(i),skin:opts.skin,cam,sound:opts.getSound,keys:run,disabled:()=>!!closeSettings||open||!el('sheet')?.hidden||!!el('exitBox'),target:()=>target,initial:v})
   el('arena').focus();updateHud(v)
   notify(role()===0?'Otryadni boshqarish uchun Xarita tugmasi yoki M ni bosing.':matchMedia('(pointer:coarse)').matches?'O‘ngda suring · Qurolni o‘zgartirish uchun o‘q soniga bosing':'1–5 — qurol · C — kursor · T — kod · V — kamera',4700)
  }
@@ -194,12 +206,18 @@ export function squad(opts){
   <h3>${roles[role()]} · ${mode?'Yadro '+countOn(b.mask[team()])+'/4':(role()+1)+'-bo‘lim'}</h3>
   <p>${mode?(b.mask[team()]&(1<<role())?'Siz hissa qo‘shdingiz. Qolgan rollarni kuting.':'To‘g‘ri kod yuborib jamoangizga yadro kalitini bering.'):skills[role()]}</p>
   ${m.solo?'':`<details ${i===0&&!m.sample?'open':''}><summary>${title} · Qisqa dars</summary><p>${esc(body)}</p></details>`}
+  <div class="fileSteps"><div><b>${format(i+1)} · ${esc(title)}</b><small>${m.correct}/${m.total} qator</small></div>
+  ${(m.lines||[]).map((line,j)=>`<code><i>${format(j+1)}</i>${esc(line)}</code>`).join('')}
+  <code class="writing"><i>${format(m.correct+1)}</i>${k===26&&m.correct===1?'    ':''}▏</code></div>
   <div class="orderLabel">${m.solo?'MUSTAQIL SINOV':'TOPSHIRIQ'} ${m.correct+1} / ${m.total}</div><strong class="mission">${esc(m.title)}</strong>
   ${m.sample?`<div class="sampleBox"><b>Shu vazifa uchun namuna</b><code>${esc(m.sample)}</code><p>Namunani yozing. Keyin o‘xshash vazifani yordamsiz bajaring.</p></div>`:m.solo?'<p class="soloText">Namuna to‘g‘ri. Endi yangi vazifani o‘zingiz bajaring.</p>':''}
   <form id="cast"><input id="order" value="${esc(old)}" required maxlength="155" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kod" placeholder="Kodni yozing…">
-  <div class="keys">${(k<5?['<','>','/','=','"','#']:k<8?['.','#','{','}',':',';','-']:['(',')','{','}',';','=','"','+','<','>']).map(ch=>`<button type="button" data-symbol="${esc(ch)}">${esc(ch)}</button>`).join('')}</div>
+  <div class="keys">${symbols(k).map(ch=>`<button type="button" data-symbol="${esc(ch)}">${esc(ch)}</button>`).join('')}</div>
   <div class="row"><button id="castBtn" class="mainbtn">Kodni yuborish</button>${m.solo||m.sample?'':btn('hint',I('hint',15)+'Yordam')}</div></form>
   <p id="answer" role="status"></p>`
+  const preview=el('terminal').querySelector('.writing'),prefix=k===26&&m.correct===1?'    ':''
+  const updateLine=()=>{preview.lastChild.textContent=prefix+el('order').value+'▏'}
+  el('order').oninput=updateLine;updateLine()
   if(editing||matchMedia('(pointer:fine)').matches)el('order').focus()
   if(editing)el('order').setSelectionRange(caret,caret)
   el('castBtn').disabled=asking||!!send||!snap.me.hp||snap.mine.ready>snap.tick
@@ -213,7 +231,7 @@ export function squad(opts){
  function setText(id,value){const e=el(id);if(e.textContent!==value)e.textContent=value}
  function updateHud(v){
   const p=v.me,m=v.mine,base=v.bases[team()]
-  seen=m.award
+  seen=m.casts
   if(plan&&m.planAck===plan.id){
    notify(plan.items.some(Boolean)?'Otryad buyruqni oldi':'Otryad avtomatik boshqaruvda')
    plan=null
@@ -256,7 +274,7 @@ export function squad(opts){
   }
   if(!active(base)&&open)toggle(false)
   if(v.winner>=0){
-   closeSettings?.();view.release();open=false;el('terminal').hidden=true
+   voice?.stop();closeSettings?.();view.release();open=false;el('terminal').hidden=true
    if(v.winner===team())opts.fx('win')
    scores(true)
   }else if(el('scores'))scores(false)
@@ -268,7 +286,7 @@ export function squad(opts){
    <p>${clock(snap.tick)} · ${snap.n} jamoa · ${snap.seats.filter(Boolean).length} o‘yinchi · Siz yuborgan kodlar — ${snap.mine.casts}</p>
    <div class="tables">${each(n,i=>`<section><h3 style="color:${colors[i]}">${teams[i]} · ${total(snap.bases[i])} HP</h3>${each(4,j=>{
     const k=i*4+j
-    return `<div><b>${esc(snap.seats[k]||'Bot')}${slot===k?' · Siz':''}</b> <small>${roles[j]}</small><span>${snap.units[k][10]} / ${snap.units[k][11]}</span></div>`
+    return `<div><b>${esc(snap.seats[k]||'Bot')}${slot===k?' · Siz':''}${voice?.connected(k)?' · 🎙':''}</b> <small>${roles[j]}</small><span>${snap.units[k][10]} / ${snap.units[k][11]}</span></div>`
    })}</section>`)}</div><p>Hisob — raqibni yiqitish / yiqilish</p><div class="row">${btn('exit','Bosh sahifa','mainbtn')}${end?'':btn('invite',I('share')+'Havola')}</div></div>`
  }
  function run(k){
@@ -299,6 +317,21 @@ export function squad(opts){
    return
   }
   if(!view||snap.winner>=0)return
+  if(k==='voice'){
+   if(voice.active)return voice.stop('Ovozli chat o‘chirildi.')
+   if(!el('sheet').hidden||open||closeSettings)return
+   view.release();el('sheet').hidden=false
+   el('sheet').innerHTML=`<div id="exitBox"><h2>Jamoa ovozi</h2>
+   <p>Faqat shu jamoadagi chatga qo‘shilgan o‘yinchilar sizni eshitadi. Ovoz qurilmalar orasida bevosita, zarur bo‘lsa shifrlangan holda server orqali o‘tadi. Bevosita ulanishda jamoadoshlar tarmoq manzilingizni ko‘rishi mumkin.</p>
+   <p>Y yoki mikrofon tugmasi chatdan chiqaradi. Ovoz balandligini P orqali sozlang.</p>
+   <div class="row">${btn('close','Bekor qilish')}${btn('joinVoice',I('mic',16)+'Mikrofonni yoqish','mainbtn')}</div></div>`
+   return
+  }
+  if(k==='joinVoice'){
+   voice.start()
+   run('close')
+   return
+  }
   if(k==='board'){
    if(board)return run('close')
    if(role()!==0)return notify('Xaritani Piyoda roli boshqaradi.')
@@ -326,7 +359,7 @@ export function squad(opts){
   const q=e.target.closest('button')
   if(!q)return
   if(q.dataset.q)run(q.dataset.q)
-  if(q.hasAttribute('data-symbol')){let a=el('order');a.setRangeText(q.dataset.symbol,a.selectionStart,a.selectionEnd,'end');a.focus()}
+  if(q.hasAttribute('data-symbol')){let a=el('order');a.setRangeText(q.dataset.symbol,a.selectionStart,a.selectionEnd,'end');a.oninput?.();a.focus()}
  })
  on(app,'submit',e=>{
   e.preventDefault()
@@ -337,7 +370,8 @@ export function squad(opts){
    el('castBtn').disabled=true;el('castBtn').textContent='Tekshirilmoqda…'
   }
  })
- on(window,'pagehide',()=>{if(inside&&!closed)request('leave').catch(()=>{})})
+ on(document,'visibilitychange',()=>{if(document.hidden)voice?.stop()})
+ on(window,'pagehide',()=>{voice?.stop();if(inside&&!closed)request('leave').catch(()=>{})})
  setup()
  if(code)command('peek')
  return {stop,unlock:()=>view?.release()}

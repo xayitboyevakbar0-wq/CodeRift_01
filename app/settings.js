@@ -1,12 +1,14 @@
 import {icon} from './icons.js'
 
 const storageKey='rift_settings_v1'
-export const defaults={mouse:100,ads:55,touch:100,fov:60,quality:'auto',stats:false}
+export const defaults={mouse:100,ads:55,touch:100,fov:60,quality:'auto',stats:false,effects:75,voice:85}
 const controls=[
  ['mouse','Sichqoncha sezgirligi',10,250,5,'%'],
  ['ads','Nishonga olish sezgirligi',10,150,5,'%'],
  ['touch','Sensorli ekran sezgirligi',10,250,5,'%'],
- ['fov','Ko‘rish burchagi',55,90,1,'°']
+ ['fov','Ko‘rish burchagi',55,90,1,'°'],
+ ['effects','O‘yin effektlari',0,100,5,'%'],
+ ['voice','Jamoadoshlar ovozi',0,100,5,'%']
 ]
 const presets={fast:'Yengil',auto:'Avto',high:'Yuqori'}
 const detail={
@@ -36,7 +38,7 @@ export function showSettings(done,inGame=false){
   <div class="row setHead"><h2 id="settingsTitle">${icon('settings',23)} Sozlamalar</h2>
    <button type="button" data-close aria-label="Yopish">${icon('close',21)}</button></div>
   <div class="setGroup">Kamera</div>
-  ${controls.map(([key,label,lo,hi,step])=>`<div class="setSlider">
+  ${controls.map(([key,label,lo,hi,step])=>`${key==='effects'?'<div class="setGroup">Ovoz</div>':''}<div class="setSlider">
    <div class="row"><label for="opt-${key}">${label}</label><output for="opt-${key}" id="val-${key}"></output></div>
    <input id="opt-${key}" type="range" name="${key}" min="${lo}" max="${hi}" step="${step}"></div>`).join('')}
   <div class="setGroup">Grafika</div>

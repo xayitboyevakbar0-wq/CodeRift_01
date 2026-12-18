@@ -1,110 +1,103 @@
+import {settings} from './settings.js'
+// Short, non-tonal transients. The low body falls away before it can ring.
+// All PCM is built once per audio context, never in the input handler.
+const cache=new WeakMap()
+function bank(ctx){
+ if(cache.has(ctx))return cache.get(ctx)
+ const rate=ctx.sampleRate,out={}
+ function make(name,len,depth,brightness,body,crack,tail=0){
+  const b=ctx.createBuffer(1,Math.ceil(rate*len),rate),pcm=b.getChannelData(0)
+  let low=0,mid=0,slow=0,peak=.01
+  const alpha=1-Math.exp(-6.283*brightness/rate)
+  for(let i=0;i<pcm.length;i++){
+   const t=i/rate,u=i/pcm.length,v=Math.random()*2-1
+   slow+=(v-slow)*.012
+   low+=(v-low)*.064
+   mid+=(v-mid)*alpha
+   const punch=Math.sin(6.283*depth*(t+.005*(1-Math.exp(-170*t))))*Math.exp(-t*60)
+   const attack=(v-mid)*crack*Math.exp(-t*340)
+   const texture=(mid*1.35+low*.64)*Math.exp(-6.8*u)
+   const echo=(slow*3.3+low*.47)*tail*Math.exp(-3.2*u)
+   const a=Math.tanh(attack+texture+echo+punch*body)*Math.min(1,t*5000)*(1-u)
+   pcm[i]=a;peak=Math.max(peak,Math.abs(a))
+  }
+  for(let i=0;i<pcm.length;i++)pcm[i]*=.91/peak
+  out[name]=b
+ }
+ make('armor',.125,128,1350,.7,.42)
+ make('wall',.145,92,2150,.28,.8)
+ make('floor',.12,96,720,.23,.19)
+ make('base',.235,75,950,.48,.34,.45)
+ make('shield',.16,118,1260,.22,.26,.31)
+ make('incoming',.21,64,600,.85,.22,.4)
+ make('heavy',.64,49,1080,1,.56,1.68)
+ make('distant',.32,74,660,.67,.26,1.02)
+ make('switch',.093,131,1720,.14,.47)
+ make('latch',.076,117,2400,.11,.48)
+ make('slide',.155,83,840,.14,.08)
+ make('step',.143,79,490,.38,.03,.03)
+ make('sole',.101,91,1080,.04,.05)
+ make('jump',.18,80,700,.1,.03,.14)
+ make('land',.265,67,550,.51,.13,.23)
+ make('boost',.69,68,1200,.19,.04,1.1)
+ make('0',.41,88,3070,.96,1.16,1.38)
+ make('1',.30,112,1710,.67,.68,.8)
+ make('2',.71,53,3200,1.15,1.41,1.96)
+ make('3',.47,75,3540,1.02,1.25,1.04)
+ make('4',.21,127,2470,.63,.72,.55)
+ cache.set(ctx,out);return out
+}
 export function synth(ctx){
  if(!ctx)return {play(){},shot(){},impact(){},mix(){},stop(){}}
- const bus=ctx.createGain(),noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),buf=noise.getChannelData(0)
- for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1
- bus.gain.value=.7
+ const bus=ctx.createGain(),samples=bank(ctx)
+ bus.gain.value=0
  const limiter=ctx.createDynamicsCompressor?.()
  if(limiter){
-  limiter.threshold.value=-10;limiter.knee.value=6;limiter.ratio.value=9
-  limiter.attack.value=.002;limiter.release.value=.09
+  limiter.threshold.value=-12;limiter.knee.value=7;limiter.ratio.value=7
+  limiter.attack.value=.002;limiter.release.value=.11
   bus.connect(limiter);limiter.connect(ctx.destination)
  }else bus.connect(ctx.destination)
- function voice(hz,to,dur,vol,wave='sine',offset=0){
-  const now=ctx.currentTime+offset,amp=ctx.createGain()
-  let src,node
-  if(wave==='air'){
-   src=ctx.createBufferSource();src.buffer=noise;src.loop=true
-   node=ctx.createBiquadFilter();node.type='lowpass';node.Q.value=1.35;src.connect(node)
-  }else {src=ctx.createOscillator();src.type=wave;node=src}
-  node.frequency.setValueAtTime(hz,now);node.frequency.exponentialRampToValueAtTime(to,now+dur)
-  amp.gain.setValueAtTime(.0001,now);amp.gain.linearRampToValueAtTime(vol,now+Math.min(.015,dur*.2))
-  amp.gain.exponentialRampToValueAtTime(.0001,now+dur)
-  node.connect(amp);amp.connect(bus);src.start(now);src.stop(now+dur+.01)
- }
- const wind=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),rotor=ctx.createOscillator(),air=ctx.createGain(),engine=ctx.createGain()
- wind.buffer=noise;wind.loop=true;wind.connect(filter);filter.connect(air);air.connect(bus)
- rotor.type='triangle';rotor.connect(engine);engine.connect(bus)
- air.gain.value=engine.gain.value=0;wind.start();rotor.start()
- const sounds={
- switch:[[1770,320,.085,.15,'air'],[730,377,.092,.065,'triangle',.059],[3650,710,.093,.12,'air',.07]],
- distant:[[343,72,.28,.061,'triangle'],[1590,122,.187,.126,'air']],
- heavy:[[95,31,.7,.25],[2000,130,.63,.38,'air']],
- reload:[[2180,284,.16,.27,'air'],[2150,520,.129,.27,'air',.49],[435,170,.19,.13,'triangle',.64]],
- boot:[[170,2222,.9,.24,'air'],...[0,1,2,3].map(i=>[2500,115,.13,.32,'air',i*.12]),[550,1100,.33,.047,'sine',.52],[1100,1100,.29,.051,'sine',.7]],
- step:[[168,61,.17,.117,'triangle'],[1400,130,.139,.16,'air'],[910,460,.07,.023,'sine',.047]],
- jump:[[85,380,.39,.096,'triangle'],[330,2800,.5,.4,'air']],
- land:[[138,38,.51,.23],[1900,110,.48,.45,'air'],[420,151,.19,.05,'triangle',.079]],
- boost:[[99,58,.9,.23],[5200,250,.94,.5,'air'],[160,850,.76,.055,'triangle']],
- blast:[[1400,165,.352,.12,'triangle'],[172,44,.55,.235],[3900,421,.46,.354,'air']],
- enemy:[[281,63,.63,.047,'sawtooth'],[1800,710,.45,.29,'air']],
- hit:[[110,34,.72,.34],[4000,180,.68,.54,'air'],[540,210,.29,.08,'triangle']],
- lock:[[1100,1440,.17,.048]],
- shield:[[451,962,.41,.066],[890,2030,.42,.06,'sine',.12],[4930,600,.59,.25,'air']]}
- // One short sample per surface. Reuse the PCM, never the playing voice:
- // impacts on the same frame must be able to overlap.
- const samples={}
- function sample(name,low,ring,decay,grit){
-  const n=Math.ceil(ctx.sampleRate*decay),b=ctx.createBuffer(1,n,ctx.sampleRate)
-  const ch=b.getChannelData(0),tau=2*Math.PI
-  let smooth=0
-  for(let i=0;i<n;i++){
-   const t=i/ctx.sampleRate,u=i/n,attack=Math.min(1,t*2200)
-   smooth+=.26*(buf[i]-smooth)
-   const thump=Math.sin(tau*low*(t+.009*(1-Math.exp(-100*t))))
-   const metal=Math.sin(tau*ring*t)+.53*Math.sin(tau*ring*1.63*t)
-   const crack=(buf[i]-smooth)*Math.exp(-240*t)
-   ch[i]=attack*(1-u)*(.45*thump*Math.exp(-6*u)+.29*metal*Math.exp(-3.5*u)+grit*smooth*Math.exp(-9*u)+.59*crack)
-  }
-  samples[name]=b
- }
- sample('armor',169,1430,.17,.65)
- sample('wall',294,2560,.22,.84)
- sample('floor',119,362,.14,1.45)
- sample('base',104,877,.29,.87)
- sample('shield',415,1850,.25,.43)
- sample('incoming',88,527,.26,1.1)
- // Original procedural transients. Build them once, outside the input path.
- const profiles=[[89,.47,.31,932,.83],[122,.32,.15,1270,.57],[58,.76,.42,745,1],[77,.53,.4,1625,.92],[152,.24,.2,2133,.53]]
- const reports=profiles.map(([bass,len,cut,ring])=>{
-  const rate=ctx.sampleRate,out=ctx.createBuffer(1,Math.ceil(rate*len),rate),pcm=out.getChannelData(0)
-  let low=0,mid=0
-  for(let i=0;i<pcm.length;i++){
-   const t=i/rate,u=t/len,k=2*Math.PI
-   low+=(buf[i]-low)*.058
-   mid+=(buf[i]-mid)*cut
-   const boom=Math.sin(k*bass*(t+.014*(1-Math.exp(-120*t))))
-   const snap=(buf[i]-low)*Math.exp(-350*t)*cut
-   const tail=(low*2.35+mid*.63)*Math.exp(-4.7*u)
-   const mech=t-.048
-   const click=mech>0?(.11*Math.sin(k*ring*mech)+.37*buf[i])*Math.exp(-125*mech):0
-   pcm[i]=Math.min(1,t*6900)*(1-u)*Math.tanh(.63*boom*Math.exp(-13*u)+snap+mid*1.62*Math.exp(-17*u)+tail+click)
-  }
-  return out
- })
- function shot(index){
+ const wind=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),air=ctx.createGain()
+ wind.buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+ const ch=wind.buffer.getChannelData(0)
+ for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1
+ wind.loop=true;wind.connect(filter);filter.connect(air);air.connect(bus)
+ air.gain.value=0;wind.start()
+ function emit(name,vol,pan=0,delay=0,variation=.05){
+  if(vol<.008)return
   const src=ctx.createBufferSource(),gain=ctx.createGain()
-  src.buffer=reports[index];src.playbackRate.value=.972+.056*Math.random()
-  gain.gain.value=profiles[index][4];src.connect(gain);gain.connect(bus)
-  src.start()
- }
- function impact(material,volume,pan){
-  const src=ctx.createBufferSource(),gain=ctx.createGain()
-  src.buffer=samples[material]||samples.wall
-  src.playbackRate.value=.93+.14*Math.random()
-  gain.gain.value=volume;src.connect(gain)
-  if(ctx.createStereoPanner){
+  src.buffer=samples[name]||samples.wall
+  src.playbackRate.value=1+(2*Math.random()-1)*variation
+  gain.gain.value=vol;src.connect(gain)
+  if(pan&&ctx.createStereoPanner){
    const node=ctx.createStereoPanner()
-   node.pan.value=pan;gain.connect(node);node.connect(bus)
+   node.pan.value=Math.max(-1,Math.min(1,pan));gain.connect(node);node.connect(bus)
   }else gain.connect(bus)
-  src.start()
+  src.start(ctx.currentTime+delay)
  }
- function mix(on,flight,speed){
-  const t=ctx.currentTime
-  bus.gain.setTargetAtTime(on?.74:0,t,.023)
-  filter.frequency.setTargetAtTime(280+speed*32,t,.091)
-  air.gain.setTargetAtTime(flight?.135+speed*.003:.014+speed*.001,t,.1)
-  rotor.frequency.setTargetAtTime(67+speed*3.75,t,.12)
-  engine.gain.setTargetAtTime(flight?.058:.002,t,.05)
+ let foot=1
+ function play(kind,power=1,pan=0){
+  switch(kind){
+   case 'switch':emit('switch',.21);emit('latch',.11,0,.069);break
+   case 'reload':emit('switch',.28);emit('slide',.19,0,.2);emit('latch',.29,0,.49);emit('switch',.17,0,.57);break
+   case 'step':foot*=-1;emit('step',.24,foot*.12,0,.12);emit('sole',.1,foot*.12,.04,.13);break
+   case 'land':emit('land',.33);emit('sole',.19,-.12,.067);break
+   case 'jump':emit('jump',.16);break
+   case 'boost':emit('boost',.34);break
+   case 'heavy':emit('heavy',.4*power,pan);break
+   case 'distant':emit('distant',.21*power,pan);break
+  }
  }
- return {play(k){for(let a of sounds[k])voice(...a)},shot,impact,mix,stop(){wind.stop();rotor.stop();bus.disconnect();limiter?.disconnect()}}
+ let prev=-1,lastAir=-1
+ return {play,shot(index){emit(index,[.79,.63,.91,.82,.55][index],0,0,.036)},
+  impact(material,volume,pan){emit(material,.76*volume,pan,0,.09)},
+  mix(on,flight,speed){
+   const t=ctx.currentTime,g=on?.74*settings.effects/100:0
+   if(g!==prev){bus.gain.setTargetAtTime(g,t,.015);prev=g}
+   if(t-lastAir>.075){
+    filter.frequency.setTargetAtTime(310+speed*35,t,.085)
+    air.gain.setTargetAtTime(flight?.135+speed*.002:0,t,.1);lastAir=t
+   }
+  },
+  stop(){wind.stop();bus.disconnect();limiter?.disconnect()}}
 }
