@@ -291,3 +291,118 @@
 #front .deck button[data-q=voice] kbd{font-size:12px}
 @media(max-width:840px),(pointer:coarse){#front .deck button[data-q=voice] kbd{display:none}}
 #exitBox .row{flex-wrap:wrap;gap:8px}
+
+/* Touch stage. Container dimensions stay correct when the OS keeps the
+   page in portrait and only the playing surface turns. */
+#front .deck .mobileMenu{display:none}
+#front.handheld{
+ position:fixed;inset:0;width:100%;height:100dvh;container-type:size;
+ --l:max(10px,env(safe-area-inset-left));--r:max(10px,env(safe-area-inset-right));
+ --b:max(7px,env(safe-area-inset-bottom));--h:max(6px,env(safe-area-inset-top));
+ overscroll-behavior:none
+}
+#front.handheld.turned:not(.coding){
+ inset:0 auto auto 100%;width:100dvh;height:100dvw;transform-origin:left top;transform:rotate(90deg);
+ --l:max(10px,env(safe-area-inset-top));--r:max(10px,env(safe-area-inset-bottom));
+ --b:max(8px,env(safe-area-inset-left));--h:max(6px,env(safe-area-inset-right))
+}
+html:has(#front.handheld),body:has(#front.handheld){overflow:hidden;overscroll-behavior:none}
+#front.handheld #arena{touch-action:none;-webkit-tap-highlight-color:transparent}
+#front.handheld .movebar,#front.handheld #radio,#front.handheld .deck button:not(.mobileMenu):not([data-q=voice]){display:none}
+#front.handheld .hudtop{top:var(--h)}
+#front.handheld .baseStrip{width:72%;margin:auto;gap:4px}
+#front.handheld .teamBar{min-width:0;width:min(24%,125px);font-size:11px;gap:3px;padding:5px 7px}
+#front.handheld .teamBar b{font-size:11px}
+#front.handheld .teamBar i{height:4px}
+#front.handheld .deck{right:var(--r);top:0;gap:5px;pointer-events:auto}
+#front.handheld .deck button{min-width:40px;min-height:40px;padding:0 8px;display:flex;justify-content:center;border-radius:13px}
+#front.handheld .deck kbd{display:none}
+#front.handheld .suit{left:var(--l);bottom:var(--b);padding:6px 9px;max-width:26cqw}
+#front.handheld #suitText{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#front.handheld #life strong{font-size:18px;white-space:nowrap}
+#front.handheld #life i{width:clamp(40px,9cqw,102px);height:6px}
+#front.handheld button.mag{right:var(--r);bottom:var(--b);padding:5px 9px;min-width:90px;height:44px;font-size:11px;border-radius:11px}
+#front.handheld .mag strong{font-size:18px}
+#front.handheld .mag small{margin-top:2px;font-size:10px}
+#front.handheld .abilities{bottom:var(--b);gap:5px;pointer-events:auto}
+#front.handheld .abilities button svg{flex:none}
+#front.handheld .abilities button{min-height:42px;padding:0 12px;gap:5px;font-size:13px}
+#front.handheld .abilities kbd{display:none}
+#front.handheld #notice{top:17%;font-size:12px;max-width:55%;padding:5px 9px}
+#front.handheld #alert{font-size:12px;max-width:46%}
+#front.handheld .pad{position:absolute;inset:0;display:block;pointer-events:none;--key:clamp(42px,12.8cqh,57px);--base:calc(var(--b) + 54px);--pitch:calc(var(--key) + 8px)}
+#front.handheld .pad button{
+ position:absolute;display:grid;grid-template:1fr / 1fr;place-items:center;padding:0;min-width:0;min-height:0;
+ width:var(--key);height:var(--key);border:1px solid #e0f3ff99;border-radius:50%;
+ background:linear-gradient(#122841a8,#0410219e);box-shadow:inset 0 0 0 2px #06132520,0 1px 5px #03132940;
+ color:white;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;backdrop-filter:none
+}
+#front.handheld .pad button>*{pointer-events:none}
+#front.handheld .pad button:active,#front.handheld .pad button.pressed,#front.handheld .pad button[aria-expanded=true]{background:#0c709dca;border-color:#a1f7ff;box-shadow:0 0 0 3px #45edff4a}
+#front.handheld .pad [data-pad=stick]{
+ --size:clamp(92px,29cqh,138px);width:var(--size);height:var(--size);
+ left:calc(var(--l) + 3cqw);bottom:calc(var(--base) + 3cqh);background:#0a1c3547;border-color:#c8eaff74;
+ box-shadow:inset 0 0 0 6px #00102521
+}
+#front.handheld .pad [data-pad=stick]:before{pointer-events:none;content:'';position:absolute;left:50%;top:10%;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);border-left:2px solid white;border-top:2px solid white;opacity:.76}
+#front.handheld #nub{display:block;width:38%;height:38%;border-radius:50%;border:2px solid #e1f8ffb3;background:#52cfffcc;box-shadow:0 0 0 4px #00162c24}
+#front.handheld .moving #nub{background:#3dd8ffe6;border-color:white}
+#front.handheld .pad [data-pad=KeyF]{left:calc(var(--l) + 4cqw + clamp(92px,29cqh,138px));bottom:var(--base)}
+#front.handheld .pad [data-pad=KeyR]{right:calc(var(--r) + 98px);bottom:var(--b);width:42px;height:42px}
+#front.handheld .pad .stances{right:calc(var(--r) + 147px);bottom:var(--b);width:42px;height:42px}
+#front.handheld .pad [data-pad=ControlLeft]{right:var(--r);bottom:var(--base)}
+#front.handheld .pad [data-pad=Space]{right:var(--r);bottom:calc(var(--base) + var(--pitch))}
+#front.handheld .pad [data-pad=aim]{right:var(--r);bottom:calc(var(--base) + 2 * var(--pitch))}
+#front.handheld .pad [data-pad=shoot]{
+ bottom:calc(var(--base) + 2.5cqh);right:calc(var(--r) + var(--pitch) + 2cqw);
+ width:clamp(64px,19cqh,90px);height:clamp(64px,19cqh,90px);
+ background:radial-gradient(#054e72a6,#03244195);border:2px solid #abf0ff;box-shadow:inset 0 0 0 4px #94e7ff33,0 0 0 3px #09223b33
+}
+#front.handheld [data-pad=shoot] svg{width:49%;height:49%}
+#front.handheld .pad [data-pad=shoot].pressed{background:#0b8abde6}
+#front.handheld .pad .stanceTray:not([hidden]){position:absolute;display:grid;grid-template-columns:1fr 1fr;right:calc(var(--r) + 145px);bottom:var(--base);gap:6px;pointer-events:auto;padding:8px;background:#051223ee;border:var(--edge);border-radius:14px}
+#front.handheld .pad .stanceTray[hidden]{display:none}
+#front.handheld .pad .stanceTray button{position:relative;min-height:41px;min-width:76px;border-radius:9px;width:auto;font-size:13px;padding:0 6px}
+#front.handheld .pad .stanceTray button:nth-child(n){grid-column:auto}
+#front.handheld .pad button:active{transform:none}
+#touchMenu{width:min(94%,510px);background:#0a172bf7;border-radius:15px;padding:16px;border:var(--edge);overflow:auto;max-height:94cqh}
+#touchMenu .quickGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+#sheet #touchMenu p{font-size:13px}
+#touchMenu button[data-q=askexit]{color:#ffb399;width:100%}
+#front.handheld #scores,#front.handheld #exitBox{max-height:95cqh;max-width:96cqw}
+#front.handheld.coding{top:var(--visibleTop,0);height:var(--visibleH,100dvh)}
+#front.handheld.coding #terminal{top:50%;right:50%;transform:translate(50%,-50%);width:min(97cqw,580px);max-height:96cqh;scroll-padding:14px;padding:13px}
+#front.handheld #order{font-size:16px;scroll-margin:12px}
+#front.handheld.coding .hudtop{visibility:hidden}
+#front.handheld #boardPanel{width:min(97cqw,calc(97cqh + 287px));max-height:98cqh}
+@container (max-height:535px){
+ #front.handheld #boardPanel .boardHead{padding:4px 11px;border:none}
+ #front.handheld #boardPanel .boardHead .boardMark,#front.handheld #boardPanel .boardHead small,#front.handheld #boardPanel .boardLegend{display:none}
+ #front.handheld #boardPanel .boardBody{padding:2px 10px 8px;gap:11px;grid-template-columns:minmax(0,1fr) minmax(245px,46%)}
+ #front.handheld #boardPanel .boardArea{width:min(100%,calc(96cqh - 48px));margin:auto}
+ #front.handheld #boardPanel .boardTools{gap:5px}
+ #front.handheld #terminal h3,#front.handheld #terminal h3+p{display:none}
+ #front.handheld #terminal .targetButtons{margin:8px 0}
+}
+@container (max-width:760px){
+ #front.handheld .abilities button{font-size:12px;padding:0 9px}
+ #front.handheld .abilities [data-q=cam] span{display:none}
+ #front.handheld .abilities [data-q=board] svg{display:block}
+ #front.handheld .abilities [data-q=board]{font-size:0;gap:0}
+ #front.handheld .abilities [data-q=code] svg{display:none}
+ #front.handheld .baseStrip{width:65%}
+ #front.handheld .teamBar{padding:4px;font-size:10px}
+ #front.handheld .pad .stances{right:calc(var(--r) + var(--pitch) + 4cqw);bottom:calc(var(--base) + 2 * var(--pitch))}
+ #front.handheld .pad .stanceTray:not([hidden]){right:calc(var(--r) + 128px);bottom:var(--base)}
+}
+@container (max-width:525px){
+ #front.handheld .abilities{bottom:calc(var(--b) + 52px)}
+ #front.handheld .baseStrip{width:98%}
+ #front.handheld .deck{top:55px}
+ #front.handheld .pad{--base:calc(var(--b) + 105px);--key:44px}
+ #front.handheld .pad [data-pad=stick]{--size:91px}
+ #front.handheld .pad [data-pad=shoot]{width:61px;height:61px}
+ #front.handheld .pad [data-pad=KeyF]{left:calc(var(--l) + 3cqw);bottom:calc(var(--base) + 91px + 5cqh)}
+ #front.handheld .pad .stanceTray:not([hidden]){right:8px;bottom:var(--base)}
+ #front.handheld .suit{max-width:44cqw}
+}

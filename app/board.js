@@ -167,6 +167,7 @@ export function makeBoard(sheet,initial,choose,save){
  }
  function coords(e){
   const a=svg.getBoundingClientRect()
+  if(svg.closest?.('#front.turned'))return [(e.clientY-a.top)*100/a.height-50,(a.left+a.width-e.clientX)*100/a.width-50]
   return [(e.clientX-a.left)*100/a.width-50,(e.clientY-a.top)*100/a.height-50]
  }
  const body=el('boardPanel')

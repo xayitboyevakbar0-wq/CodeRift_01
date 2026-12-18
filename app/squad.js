@@ -1,3 +1,4 @@
+import {turnDevice,thumbPad,glyph,tray} from './handheld.js'
 import {teamVoice} from './voice.js'
 import {makeBoard} from './board.js'
 import {showSettings} from './settings.js'
@@ -14,6 +15,21 @@ const each=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const clock=x=>Math.floor(x/600)+':'+String(Math.floor(x/10)%60).padStart(2,'0')
 export function squad(opts){
  const {app,key,toast}=opts, controller=new AbortController()
+ const phone=matchMedia('(pointer:coarse), (any-pointer:coarse)')
+ const device=turnDevice()
+ let natural=false
+ function fit(){
+  const root=el('front')
+  if(!root)return
+  const touch=phone.matches||window.innerWidth<=710
+  const rotate=!natural&&phone.matches&&window.innerHeight>window.innerWidth
+  if(root.classList.contains('turned')!==rotate)view?.clear()
+  root.classList.toggle('handheld',touch)
+  root.classList.toggle('turned',rotate)
+  const vp=window.visualViewport
+  root.style.setProperty('--visibleH',(vp?.height||innerHeight)+'px')
+  root.style.setProperty('--visibleTop',(vp?.offsetTop||0)+'px')
+ }
  const on=(a,k,f)=>a.addEventListener(k,f,{signal:controller.signal})
  let n=2,slot=0,join=opts.join,code=opts.room||'',snap=null,inside=false,view=null,timer,closed=false,busy=false,serial=0
  let open=false,target=0,send=null,submitted=0,seen=0,delay=0,errors=0,asking=false,waiting=false,cam=opts.cam
@@ -22,6 +38,11 @@ export function squad(opts){
  const statusKey=()=>snap.mine.casts+':'+Number(!!snap.mine.sample)+':'+snap.bases.map((b,i)=>active(b)?(coreOpen(b)?b.mask[team()]:-1):-2).join(',')
  const readyAudio=()=>{try{ctx??=new AudioContext({latencyHint:'interactive'});if(ctx.state==='suspended')ctx.resume()}catch{}}
  const role=()=>slot%4,team=()=>slot>>2
+ on(window,'resize',fit)
+ if(window.visualViewport){
+  on(window.visualViewport,'resize',fit)
+  on(window.visualViewport,'scroll',fit)
+ }
  const valid=()=>snap?.seats.map((v,i)=>(!v||snap.seat===i)&&!snap.eliminated?.includes(i>>2))||Array(n*4).fill(true)
  const invite=async()=>{
   let link=location.origin+location.pathname+'#room='+code
@@ -40,7 +61,7 @@ export function squad(opts){
  }
  function stop(){
   if(closed)return
-  closed=true;voice?.stop();closeSettings?.();clearTimeout(timer);view?.stop();view=null;controller.abort()
+  closed=true;device.stop();voice?.stop();closeSettings?.();clearTimeout(timer);view?.stop();view=null;controller.abort()
  }
  function setup(){
   const inRoom=inside&&snap,can=valid(),hasJoin=join&&!snap
@@ -139,20 +160,20 @@ export function squad(opts){
  }
  function enter(v){
   target=v.bases.findIndex((b,i)=>i!==team()&&active(b))
-  const pad=(k,t)=>`<button data-pad="${k}">${t}</button>`
   app.innerHTML=`<div id="front" style="--t:${colors[team()]}">
    <canvas class="skybox"></canvas><canvas id="arena" tabindex="0" aria-label="Jang maydoni"></canvas><canvas id="overlay"></canvas>
    <div class="hudtop"><div class="baseStrip" id="strip"></div>
-    <div class="deck">${btn('invite',I('share',16)+'<b>'+code+'</b>')}${btn('settings',I('settings',18))}${btn('voice',I('micOff',17))}${btn('audio',I(opts.getSound()?'audio':'mute',17))}${btn('score',I('team',18))}${btn('askexit',I('exit',18))}</div>
+    <div class="deck"><button data-q="more" class="minor mobileMenu" title="Jang menyusi" aria-label="Jang menyusi">${glyph('more')}</button>${btn('invite',I('share',16)+'<b>'+code+'</b>')}${btn('settings',I('settings',18))}${btn('voice',I('micOff',17))}${btn('audio',I(opts.getSound()?'audio':'mute',17))}${btn('score',I('team',18))}${btn('askexit',I('exit',18))}</div>
    </div>
    <div id="statsPanel" hidden></div><div id="radio"></div><div id="notice"></div><div id="alert"></div>
    <div class="suit"><div id="life"></div><div id="suitText"></div></div>
    <button class="mag" data-pad="switch" aria-label="Qurolni almashtirish" title="1–5 · Q"><strong id="ammo">30</strong> / <span id="capacity">30</span> <small id="magText">AK-47 ›</small></button>
    <div class="abilities">${role()===0?btn('board',I('map',17)+'Xarita <kbd>M</kbd>'):''}${btn('cam',I('cam',17)+'<span id="cameraName">'+cam+'-shaxs</span>')}${btn('code',I('code',19)+'<strong id="codeLabel">Kod yozish</strong> <kbd>T</kbd>','mainbtn')}</div>
    <div class="movebar"><b>WASD</b> Yurish <b>Shift</b> Yugurish <b>Space</b> Sakrash <b>F</b> Uchish <b>B</b> Egilish <b>Ctrl</b> Cho‘kkalash <b>Z</b> O‘tirish <b>X</b> Yotish <b>1–5</b> Qurol <b>R</b> O‘qdon <b>V</b> Kamera <b>C</b> <span id="cursorStatus">Kursorni chiqarish</span> <b>P</b> Sozlamalar <b>Tab</b> Hisob</div>
-   <div class="pad">${pad('stick','<i id="nub"></i>')}<div>${pad('KeyF','Uchish')}${pad('KeyR','O‘qdon')}${pad('KeyB','Egilish')}${pad('KeyX','Yotish')}${pad('ControlLeft','Cho‘kish')}${pad('KeyZ','O‘tirish')}${pad('aim','Nishon')}${pad('Space','↑')}${pad('shoot','Otish')}</div></div>
+   ${thumbPad()}
    <section id="terminal" hidden></section><div id="sheet" hidden></div>
   </div>`
+  fit()
   const mic=app.querySelector('[data-q="voice"]')
   function showVoice(mode,count){
    const on=mode==='on',waiting=mode==='waiting'
@@ -166,7 +187,7 @@ export function squad(opts){
   voice=teamVoice({seat:slot,ctx,notice:notify,render:showVoice,request:data=>request('voice',data)})
   view=battle(el('arena'),{ctx,wake,connected:i=>voice.connected(i),skin:opts.skin,cam,sound:opts.getSound,keys:run,disabled:()=>!!closeSettings||open||!el('sheet')?.hidden||!!el('exitBox'),target:()=>target,initial:v})
   el('arena').focus();updateHud(v)
-  notify(role()===0?'Otryadni boshqarish uchun Xarita tugmasi yoki M ni bosing.':matchMedia('(pointer:coarse)').matches?'O‘ngda suring · Qurolni o‘zgartirish uchun o‘q soniga bosing':'1–5 — qurol · C — kursor · T — kod · V — kamera',4700)
+  notify(phone.matches?'Chapda yuring · O‘ngda surib qarang · Ikki marta tegib, bosib turing — otish':role()===0?'Otryadni boshqarish uchun Xarita tugmasi yoki M ni bosing.':matchMedia('(pointer:coarse)').matches?'O‘ngda suring · Qurolni o‘zgartirish uchun o‘q soniga bosing':'1–5 — qurol · C — kursor · T — kod · V — kamera',4700)
  }
  function notify(text,duration=2850){
   const box=el('notice')
@@ -218,14 +239,14 @@ export function squad(opts){
   const preview=el('terminal').querySelector('.writing'),prefix=k===26&&m.correct===1?'    ':''
   const updateLine=()=>{preview.lastChild.textContent=prefix+el('order').value+'▏'}
   el('order').oninput=updateLine;updateLine()
-  if(editing||matchMedia('(pointer:fine)').matches)el('order').focus()
+  if(editing||!phone.matches&&matchMedia('(pointer:fine)').matches)el('order').focus()
   if(editing)el('order').setSelectionRange(caret,caret)
   el('castBtn').disabled=asking||!!send||!snap.me.hp||snap.mine.ready>snap.tick
  }
  function toggle(value=!open){
   if(!view||snap.winner>=0)return
   open=value;if(open)view.release();el('terminal').hidden=!open;el('front').classList.toggle('coding',open)
-  if(open)terminal();else {el('terminal').innerHTML='';el('arena').focus({preventScroll:true});view.resume()}
+  if(open){fit();terminal()}else {el('terminal').innerHTML='';el('arena').focus({preventScroll:true});view.resume()}
  }
  let lastLife=-1,lastLog='',lastBars=''
  function setText(id,value){const e=el(id);if(e.textContent!==value)e.textContent=value}
@@ -274,7 +295,7 @@ export function squad(opts){
   }
   if(!active(base)&&open)toggle(false)
   if(v.winner>=0){
-   voice?.stop();closeSettings?.();view.release();open=false;el('terminal').hidden=true
+   el('front').classList.remove('coding');voice?.stop();closeSettings?.();view.release();open=false;el('terminal').hidden=true
    if(v.winner===team())opts.fx('win')
    scores(true)
   }else if(el('scores'))scores(false)
@@ -294,7 +315,32 @@ export function squad(opts){
   if(k==='exit'){exit();return}
   if(!view&&busy)return
   readyAudio()
-  if(k==='new'||k==='switch'){join=k==='switch';snap=null;slot=0;code='';setup();return}
+  if(view&&el('touchMenu')&&k!=='close'&&k!=='exit'){
+   el('sheet').hidden=true;el('sheet').innerHTML=''
+   if(k!=='settings'&&k!=='askexit'&&k!=='score')view.resume()
+  }
+  if(k==='stances'){
+   tray(el('front'),el('front').querySelector('.stanceTray').hidden)
+   return
+  }
+  if(k==='wide'){natural=false;device.full();fit();return}
+  if(k==='natural'){natural=true;device.restore();fit();return}
+  if(k==='more'){
+   view.release()
+   const pane=el('sheet')
+   pane.hidden=false
+   pane.innerHTML=`<div id="touchMenu">
+    <div class="row"><strong>${code} · ${teams[team()]}</strong>${btn('close',I('close',18)+'Yopish')}</div>
+    <div class="quickGrid">
+    ${btn('wide',glyph('full')+'Keng ekran')}${btn('natural',I('cam',17)+'Erkin ekran')}
+    ${btn('settings',I('settings',17)+'Sozlamalar')}${btn('audio',I(opts.getSound()?'audio':'mute',17)+(opts.getSound()?'Ovozni o‘chirish':'Ovozni yoqish'))}
+    ${btn('score',I('team',17)+'Hisob')}${btn('invite',I('share',17)+'Xona havolasi')}
+    </div>
+    <p>Chapda surib yuring. O‘ngda surib qarang. Otish uchun o‘ng tomonga ikki marta tegib, ushlab turing. Qurolni almashtirish uchun o‘q sonini bosing.</p>
+    ${btn('askexit',I('exit',17)+'Jangdan chiqish')}</div>`
+   return
+  }
+  if(k==='new'||k==='switch'){device.restore();join=k==='switch';snap=null;slot=0;code='';setup();return}
   if(k==='settings'){
    if(closeSettings||snap?.winner>=0)return
    view?.release()
@@ -306,7 +352,10 @@ export function squad(opts){
   }
   if(k==='invite')return invite()
   if(k==='audio'){el('front').querySelector('[data-q="audio"]').innerHTML=I(opts.flipSound()?'audio':'mute',17);return}
-  if(k==='create'||k==='join'||k==='start')return command(k)
+  if(k==='create'||k==='join'||k==='start'){
+   if(phone.matches&&(k==='start'||k==='join'))device.full()
+   return command(k)
+  }
   if(k[0]==='n'){n=+k.slice(1);slot=slot%(4*n);setup();return}
   if(k.startsWith('team')||k.startsWith('slot')){
    let j=k.startsWith('slot')?+k.slice(4):Number(k.slice(4))*4+role()
@@ -371,7 +420,7 @@ export function squad(opts){
   }
  })
  on(document,'visibilitychange',()=>{if(document.hidden)voice?.stop()})
- on(window,'pagehide',()=>{voice?.stop();if(inside&&!closed)request('leave').catch(()=>{})})
+ on(window,'pagehide',()=>{device.restore();voice?.stop();if(inside&&!closed)request('leave').catch(()=>{})})
  setup()
  if(code)command('peek')
  return {stop,unlock:()=>view?.release()}

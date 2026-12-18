@@ -1,10 +1,16 @@
 # CodeRift · Kod jangi
 
-**[ZIP yuklab olish](https://github.com/xayitboyevakbar0-wq/CodeRift_01/archive/refs/heads/main.zip)** · **[Brauzerda o‘ynash](https://coderift-uz.tuftedbuckle3.chatgpt.site)** · 1.3 · O‘zbek tilida · Kompyuter va telefon
+**[ZIP yuklab olish](https://github.com/xayitboyevakbar0-wq/CodeRift_01/archive/refs/heads/main.zip)** · **[Brauzerda o‘ynash](https://coderift-uz.tuftedbuckle3.chatgpt.site)** · 1.4 · O‘zbek tilida · Kompyuter va telefon
 
 CodeRift jamoaviy 3D o‘yin orqali HTML, CSS, JavaScript, Python va SQL asoslarini mashq qilishga yordam beradi. O‘yinchi kod yozganda uning jamoasi o‘yinda yordam oladi. Piyoda askarlarni chaqiradi, tank va aviatsiya rollari texnikani ishga tushiradi, muhandis esa bazani tiklaydi.
 
 ![CodeRift jamoasi](public/squad.webp)
+
+## Telefon va kompyuter uchun
+
+**[Barcha boshqaruvlar va guruh bilan o‘ynash yo‘riqnomasi](BOSHQARUV.md)**
+
+Telefonda jang keng ekranda ochiladi. Chapda surib yuring, o‘ngda surib qarang. Otish uchun o‘ng tomonga ikki marta tegib, ikkinchisida bosib turing. **☰** menyusida ekran holati, sezgirlik va xona havolasi bor.
 
 ## Darsda sinab ko‘rish
 
@@ -54,7 +60,7 @@ Mahalliy server odatda faqat shu kompyuterdan ochiladi. Profil va natijalar biri
 | M | Piyoda rolida otryad xaritasini ochish |
 | P, Tab | Sozlamalar, jamoalar hisobi |
 
-Telefonda ekrandagi **Xarita** va **Kod yozish** tugmalaridan foydalaning. Telefonni yoniga burish qulay.
+Telefonda xarita belgisidan otryadni boshqaring. Kod oynasini ochish uchun pastdagi til nomini bosing.
 
 ## Dasturchilar uchun
 

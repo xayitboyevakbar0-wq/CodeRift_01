@@ -1,3 +1,4 @@
+import {touches} from './handheld.js'
 import {airClock,airPose} from './air.js'
 import {movementLog,prediction} from './prediction.js'
 import {arsenal,trajectory} from './weapons.js'
@@ -34,11 +35,11 @@ export function battle(view,opts){
   audio.play(kind,1/(1+(d/(kind==='heavy'?21:13))**2),(cos(yaw)*dx+sin(yaw)*dz)/max(1,d))
  }
  let yaw=hero.yaw,pitch=-.042,cam=opts.cam,clock=0,ms=17,frame,last=0,done=false
- let drag=null,stick=[0,0],keys=new Set(),pose=0,seq=1,shot=0,hit=0,mark=0,down=0,kick=0,shoot=false,aiming=false,hand=0,noise=0
+ let stick=[0,0],keys=new Set(),pose=0,seq=1,shot=0,hit=0,mark=0,down=0,kick=0,shoot=false,aiming=false,hand=0,noise=0
  let grounded=true,verticalError=0,nextShot=0,zoom=0,change=0
  let autoTimer=0
  let weapon=snap.me.weapon||0,shotId=snap.me.handled||0,pending=[],tapUntil=0
- const padDrag=new Map()
+ let fingers
  const motion=movementLog(),pred=prediction(),skyTime=airClock(snap.tick)
  pred.reset(performance.now())
  motion.record({yaw},performance.now())
@@ -46,10 +47,10 @@ export function battle(view,opts){
  const aim=V(),right=V(),origin=V(),held=k=>+keys.has(k)
  let targetYaw=yaw,targetPitch=pitch,arm=1,overShoulder=cam===3
  function cancelLook(){targetYaw=yaw;targetPitch=pitch}
- const mouse=mouseLook(view,on,look,()=>{shoot=false;aiming=false;drag=null;cancelLook()},opts.disabled)
+ const mouse=mouseLook(view,on,look,()=>{shoot=false;aiming=false;cancelLook()},opts.disabled)
  function release(){clear();mouse.pause()}
  function clear(){
-  cancelLook();clearTimeout(autoTimer);tapUntil=0;padDrag.clear();stick=[0,0];keys.clear();drag=null;shoot=false;aiming=false;id('nub')?.removeAttribute('style');recordMotion()
+  cancelLook();clearTimeout(autoTimer);tapUntil=0;fingers?.clear();stick=[0,0];keys.clear();shoot=false;aiming=false;id('nub')?.removeAttribute('style');recordMotion()
  }
  function look(x,y,touch=false){
   const m=lookScale(touch,aiming)*(aiming&&weapon===2?.52:1)
@@ -122,7 +123,11 @@ export function battle(view,opts){
   }
   if(code==='KeyR'){presses.reload=++seq;opts.wake?.()}
   if(code==='switch'||code==='KeyQ')select((weapon+1)%arsenal.length)
-  if(code==='aim')aiming=!aiming
+  if(code==='stand')pose=0
+  if(code==='aim'){
+   aiming=!aiming
+   stage.querySelector?.('[data-pad=aim]')?.classList.toggle('pressed',aiming)
+  }
   if(/^Digit[1-5]$/.test(code))select(+code.at(-1)-1)
   if(code==='shoot'||code==='KeyE'){
    if(code==='shoot')shoot=true
@@ -189,43 +194,13 @@ export function battle(view,opts){
   if(e.button===0)shoot=false
   if(e.button===2)aiming=false
  })
- on(view,'pointerdown',e=>{
-  if(e.pointerType==='mouse'||opts.disabled())return
-  view.focus({preventScroll:true})
-  drag={x:e.clientX,y:e.clientY,id:e.pointerId}
-  try{view.setPointerCapture(e.pointerId)}catch{}
+ fingers=touches(view,on,{
+  disabled:opts.disabled,look,
+  move(x,y){stick=[x,y];recordMotion()},
+  action(k){keys.add(k);action(k);recordMotion()},
+  lift(k){keys.delete(k);if(k==='shoot')shoot=false;recordMotion()}
  })
- on(view,'pointermove',e=>{
-  if(drag?.id===e.pointerId&&!opts.disabled()){
-   look((e.clientX-drag.x)*2,(e.clientY-drag.y)*2,true);drag.x=e.clientX;drag.y=e.clientY
-  }
- })
- for(const a of ['pointerup','pointercancel'])on(window,a,e=>{
-  if(drag?.id===e.pointerId)drag=null
- })
- for(const b of stage.querySelectorAll('[data-pad]')){
-  const k=b.dataset.pad
-  function joystick(e){
-   let r=b.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.41),y=(e.clientY-r.top-r.height/2)/(r.height*.41),s=max(1,hypot(x,y))
-   stick=[x/s,y/s];recordMotion();id('nub').style.transform='translate('+stick[0]*105+'%,'+stick[1]*105+'%)'
-  }
-  on(b,'pointerdown',e=>{
-   if(opts.disabled())return
-   e.preventDefault();view.focus({preventScroll:true});b.setPointerCapture(e.pointerId)
-   if(k==='shoot'||k==='aim')padDrag.set(e.pointerId,[e.clientX,e.clientY])
-   if(k==='stick')joystick(e);else {keys.add(k);action(k)}
-  })
-  if(k==='stick')on(b,'pointermove',e=>{if(b.hasPointerCapture(e.pointerId))joystick(e)})
-  if(k==='shoot'||k==='aim')on(b,'pointermove',e=>{
-   const last=padDrag.get(e.pointerId)
-   if(!last||opts.disabled())return
-   look((e.clientX-last[0])*2,(e.clientY-last[1])*2,true)
-   last[0]=e.clientX;last[1]=e.clientY
-  })
-  on(b,'lostpointercapture',e=>{padDrag.delete(e.pointerId);if(k==='stick'){stick=[0,0];recordMotion();id('nub').removeAttribute('style')}else keys.delete(k)
-   if(k==='shoot')shoot=false
-  })
- }
+ on(window,'orientationchange',clear)
  function sparks(p,col,count){
   for(let i=0;i<(settings.quality==='fast'?2:count)&&bursts.length<(settings.quality==='fast'?44:150);i++)bursts.push({p:p.clone(),c:col,v:V((Math.random()-.5)*6,Math.random()*5,(Math.random()-.5)*6),life:.11+Math.random()*.37})
  }
@@ -582,5 +557,5 @@ export function battle(view,opts){
   frame=requestAnimationFrame(loop)
  }
  hand=height(hero);mag();loop(performance.now())
- return {input:networkInput,update,lastEvent:rounds.cursor,release,resume:mouse.resume,camera(v){cam=v;arm=1;overShoulder=cam===3},stop(){done=true;cancelAnimationFrame(frame);clear();mouse.stop();ctl.abort();audio.stop();w.dispose()}}
+ return {input:networkInput,update,clear,lastEvent:rounds.cursor,release,resume:mouse.resume,camera(v){cam=v;arm=1;overShoulder=cam===3},stop(){done=true;cancelAnimationFrame(frame);clear();mouse.stop();ctl.abort();audio.stop();w.dispose()}}
 }

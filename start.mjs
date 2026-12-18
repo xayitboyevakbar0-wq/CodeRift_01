@@ -6,7 +6,7 @@ import {POST as squad} from './app/api/squad/route.js'
 import {POST as quest} from './app/api/quest/route.js'
 const handlers={'/api/squad':squad,'/api/quest':quest}
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff':'font/woff','.txt':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json'}
-const entries=new Set('air audio examples voice intercom batches board tactics common field flight gait icons loadout look models port prediction quest raster rig scene settings squad study tracers weapons world'.split(' ').map(x=>'/app/'+x+'.js'))
+const entries=new Set('air audio handheld examples voice intercom batches board tactics common field flight gait icons loadout look models port prediction quest raster rig scene settings squad study tracers weapons world'.split(' ').map(x=>'/app/'+x+'.js'))
 for(const name of ['three.mjs','globals.css','squad.css'])entries.add('/app/'+name)
 const stop=(status)=>new Response(null,{status})
 export async function handle(req){
