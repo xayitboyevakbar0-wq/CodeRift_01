@@ -2,7 +2,8 @@ import {acceptPlan,botOrder,patrol,resetPatrol} from './patrol.js'
 import {airPose} from './air.js'
 import {arsenal,trajectory,validWeapon} from './weapons.js'
 import {launch,botShot,trace} from './flight.js'
-import {make,judge,feedback,independentStep} from './tasks.js'
+import {inspect} from './workbook.js'
+import {make,accepted,promptFor,independentStep} from './tasks.js'
 import {ranks,prizes} from './common.js'
 import {field,syncStructures,move,center,inside,block,clip,dist,eye,roles,teams,active,coreOpen,maxhp,maxPart,countOn} from './field.js'
 const {max,min,sin,cos,abs,atan2,round}=Math
@@ -106,19 +107,25 @@ function execute(g,u,m,o){
  if(g.tick<m.ready){m.feedback='Qayta quvvatlanmoqda.';return}
  let st=m.steps.steps[m.correct],target=opponent(g,u.t,o.target)
  if(target<0)return
- if(!judge(st,o.cast)){
-  m.steps.errors++;m.feedback=st.solo?'Kod vazifaga mos kelmadi. Yana urinib ko‘ring.':feedback(st,o.cast);return
+ const prev=m.steps.steps.slice(0,m.correct)
+ const edits=o.previous??prev.map(accepted)
+ if(edits.length!==prev.length){m.feedback='Topshiriq yangilandi. Terminalni qayta oching.';return}
+ const result=inspect(m.steps.steps,[...edits,o.cast])
+ if(result.error){
+  m.steps.errors++;m.feedback=result.error;return
  }
  if(coreOpen(g.bases[target])&&(g.bases[target].mask[u.t]&(1<<u.role))){
   m.feedback='Bu yadroga hissa qo‘shdingiz. Boshqa rollarni kuting.';return
  }
+ prev.forEach((s,j)=>{s.written=edits[j]})
  m.feedback=ability(g,u,target,true);m.ready=g.tick+40;m.casts++
  if(st.guided){
-  m.steps.steps[m.correct]=independentStep(m.level,m.correct,m.steps.steps)
+  m.steps.steps[m.correct]=independentStep(m.level,m.correct,m.steps.steps,o.cast)
   m.feedback+=' · Namuna to‘g‘ri. Endi mustaqil bajaring.'
   return
  }
  if(st.solo)m.feedback+=' · Mustaqil sinovdan o‘tdingiz!'
+ st.written=m.level===26&&m.correct===1?"    "+o.cast.trim():o.cast
  m.correct++
  if(m.correct===m.steps.steps.length){
   const i=m.level,reward=max(prizes[i]/2,prizes[i]-5*m.steps.errors),gain=max(0,reward-(m.best[i]||0))
@@ -278,7 +285,7 @@ export function stateFor(g,id,code,rev,since=0){
  const seat=g.seats.findIndex(m=>m?.id===id),m=g.seats[seat],step=m?.steps.steps[m.correct]
  const result={code,rev,eliminated:g.bases.flatMap((b,i)=>active(b)?[]:[i]),n:g.n,host:g.host,started:g.started,winner:g.winner,seat,seats:g.seats.map(m=>m?.nick||''),tick:g.tick}
  if(!m)return result
- const mine={lines:m.steps.steps.slice(0,m.correct).map(s=>s.answer),award:m.award,level:m.level,correct:m.correct,total:m.steps.steps.length,title:step.title,solo:!!step.solo,sample:step.guided&&!step.solo?step.answer:null,mode:step.mode,feedback:m.feedback,ack:m.ack,casts:m.casts,ready:m.ready}
+ const mine={...promptFor(m),award:m.award,level:m.level,correct:m.correct,total:m.steps.steps.length,solo:!!step.solo,mode:step.mode,feedback:m.feedback,ack:m.ack,casts:m.casts,ready:m.ready}
  if(!g.started)return {...result,mine}
  if(seat%4===0){
   mine.planAck=m.planAck||0

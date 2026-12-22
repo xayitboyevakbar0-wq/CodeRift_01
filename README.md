@@ -1,6 +1,6 @@
 # CodeRift · Kod jangi
 
-**[ZIP yuklab olish](https://github.com/xayitboyevakbar0-wq/CodeRift_01/archive/refs/heads/main.zip)** · **[Brauzerda o‘ynash](https://coderift-uz.tuftedbuckle3.chatgpt.site)** · 1.4 · O‘zbek tilida · Kompyuter va telefon
+**[ZIP yuklab olish](https://github.com/xayitboyevakbar0-wq/CodeRift_01/archive/refs/heads/main.zip)** · **[Brauzerda o‘ynash](https://coderift-uz.tuftedbuckle3.chatgpt.site)** · 1.5 · O‘zbek tilida · Kompyuter va telefon
 
 CodeRift jamoaviy 3D o‘yin orqali HTML, CSS, JavaScript, Python va SQL asoslarini mashq qilishga yordam beradi. O‘yinchi kod yozganda uning jamoasi o‘yinda yordam oladi. Piyoda askarlarni chaqiradi, tank va aviatsiya rollari texnikani ishga tushiradi, muhandis esa bazani tiklaydi.
 
@@ -21,6 +21,17 @@ Telefonda jang keng ekranda ochiladi. Chapda surib yuring, o‘ngda surib qarang
 5. **M** bilan otryad xaritasini oching. Raqamli belgini kerakli joyga suring yoki bir nechta askarni tanlab, xaritada nuqtani bosing. **Buyruq berish** bilan tasdiqlang.
 
 O‘yinda 2–4 jamoa, har birida 4 ta o‘yinchi o‘rni va 6 ta asosiy askar bor. Piyoda rolida kod orqali 3 tagacha qo‘shimcha askarni chaqirish mumkin. 8 bo‘lim va 30 daraja davomida 90 ta asosiy topshiriq, mustaqil sinovlar va XP reytingi mavjud.
+
+## Erkin kod yozish
+
+**Mashqlar** bo‘limida yoki jangda **T** bilan muharrirni oching. Telefonda pastdagi til nomiga teging. Har bir qatorga 155 tagacha belgi sig‘adi.
+
+- Masalan, `h2` so‘ralganda `<h2>Akbar</h2>` yoki `<h2>Bizning jamoa</h2>` yozing. Matnni o‘zingiz tanlang. Teg va so‘ralgan atributlarga e’tibor bering.
+- CSS selektorining nomini, rang mashqida rangni, JavaScript va Python’da o‘zgaruvchi nomlarini, SQL’da taxalluslarni tanlashingiz mumkin. Bir nomga qayta murojaat qilganda uni bir xil yozing.
+- Avvalgi qatorga tegib, uni tahrirlang. Keyingi qatorni yuborsangiz, o‘yin butun yozilgan qismni tekshiradi. Bitta qatorga ikki marta XP berilmaydi.
+- **Yordam**dan keyin yangi vazifani mustaqil bajaring. Matn erkin bo‘lsa, yangi matn yozing.
+
+Natija darsda o‘tilgan amallarni ko‘rsatadi. Muharrir kiritilgan dasturlarni ishga tushirmaydi. SQL uchun so‘rovning qisqacha mazmuni ko‘rinadi. Jangda tasdiqlangan qatorlar darajani davom ettirishingiz uchun saqlanadi. Shaxsiy ma’lumotlarni yozmang.
 
 ## Yangiliklar
 

@@ -1,3 +1,4 @@
+import {mountEditor} from './editor.js'
 import {turnDevice,thumbPad,glyph,tray} from './handheld.js'
 import {teamVoice} from './voice.js'
 import {makeBoard} from './board.js'
@@ -34,6 +35,7 @@ export function squad(opts){
  let n=2,slot=0,join=opts.join,code=opts.room||'',snap=null,inside=false,view=null,timer,closed=false,busy=false,serial=0
  let open=false,target=0,send=null,submitted=0,seen=0,delay=0,errors=0,asking=false,waiting=false,cam=opts.cam
  let closeSettings=null,board=null,plan=null
+ let codeEditor,draft,draftCasts
  let ctx=opts.ctx,terminalState='',voice=null
  const statusKey=()=>snap.mine.casts+':'+Number(!!snap.mine.sample)+':'+snap.bases.map((b,i)=>active(b)?(coreOpen(b)?b.mask[team()]:-1):-2).join(',')
  const readyAudio=()=>{try{ctx??=new AudioContext({latencyHint:'interactive'});if(ctx.state==='suspended')ctx.resume()}catch{}}
@@ -218,7 +220,9 @@ export function squad(opts){
   if(!open||target<0)return
   const m=snap.mine,i=m.level,b=snap.bases[target]
   const k=m.mode,[title,body]=lessons[k]
-  const field=reset?null:el('order'),old=field?.value||'',caret=field?.selectionStart
+  const field=reset?null:codeEditor?.fields[codeEditor.index],caret=field?.selectionStart
+  const oldIndex=codeEditor?.index
+  const lines=field?codeEditor.values():!reset&&draft?.casts===m.casts?draft.lines:[...m.lines,k===26&&m.correct===1?'    ':'']
   const editing=field&&field===document.activeElement
   terminalState=statusKey()
   const mode=coreOpen(b)
@@ -227,26 +231,24 @@ export function squad(opts){
   <h3>${roles[role()]} · ${mode?'Yadro '+countOn(b.mask[team()])+'/4':(role()+1)+'-bo‘lim'}</h3>
   <p>${mode?(b.mask[team()]&(1<<role())?'Siz hissa qo‘shdingiz. Qolgan rollarni kuting.':'To‘g‘ri kod yuborib jamoangizga yadro kalitini bering.'):skills[role()]}</p>
   ${m.solo?'':`<details ${i===0&&!m.sample?'open':''}><summary>${title} · Qisqa dars</summary><p>${esc(body)}</p></details>`}
-  <div class="fileSteps"><div><b>${format(i+1)} · ${esc(title)}</b><small>${m.correct}/${m.total} qator</small></div>
-  ${(m.lines||[]).map((line,j)=>`<code><i>${format(j+1)}</i>${esc(line)}</code>`).join('')}
-  <code class="writing"><i>${format(m.correct+1)}</i>${k===26&&m.correct===1?'    ':''}▏</code></div>
   <div class="orderLabel">${m.solo?'MUSTAQIL SINOV':'TOPSHIRIQ'} ${m.correct+1} / ${m.total}</div><strong class="mission">${esc(m.title)}</strong>
-  ${m.sample?`<div class="sampleBox"><b>Shu vazifa uchun namuna</b><code>${esc(m.sample)}</code><p>Namunani yozing. Keyin o‘xshash vazifani yordamsiz bajaring.</p></div>`:m.solo?'<p class="soloText">Namuna to‘g‘ri. Endi yangi vazifani o‘zingiz bajaring.</p>':''}
-  <form id="cast"><input id="order" value="${esc(old)}" required maxlength="155" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kod" placeholder="Kodni yozing…">
+  ${m.sample?`<div class="sampleBox"><b>Shu vazifa uchun namuna</b><code>${esc(m.sample)}</code><p>Namunani yozing. Keyin o‘xshash vazifani yordamsiz bajaring.</p></div>`:m.solo?'<p class="soloText">Endi vazifani yordamsiz bajaring. Oldingi javobni aynan takrorlamang.</p>':''}
+  <form id="cast"><div class="codeTip"></div><div class="codeRows"></div>
   <div class="keys">${symbols(k).map(ch=>`<button type="button" data-symbol="${esc(ch)}">${esc(ch)}</button>`).join('')}</div>
-  <div class="row"><button id="castBtn" class="mainbtn">Kodni yuborish</button>${m.solo||m.sample?'':btn('hint',I('hint',15)+'Yordam')}</div></form>
-  <p id="answer" role="status"></p>`
-  const preview=el('terminal').querySelector('.writing'),prefix=k===26&&m.correct===1?'    ':''
-  const updateLine=()=>{preview.lastChild.textContent=prefix+el('order').value+'▏'}
-  el('order').oninput=updateLine;updateLine()
-  if(editing||!phone.matches&&matchMedia('(pointer:fine)').matches)el('order').focus()
-  if(editing)el('order').setSelectionRange(caret,caret)
+  <div class="row"><button id="castBtn" class="mainbtn">Kodni yuborish</button>${m.solo||m.sample?'':btn('hint',I('hint',15)+'Yordam')}</div>
+  <p id="answer" role="status"></p><div id="castPreview" class="preview"></div></form>`
+  draftCasts=m.casts
+  codeEditor=mountEditor(el('cast'),k,lines,'order',el('castPreview'))
+  if(editing){codeEditor.focus(oldIndex);codeEditor.fields[oldIndex].setSelectionRange(caret,caret)}
+  else if(!phone.matches&&matchMedia('(pointer:fine)').matches)el('order').focus()
   el('castBtn').disabled=asking||!!send||!snap.me.hp||snap.mine.ready>snap.tick
  }
  function toggle(value=!open){
   if(!view||snap.winner>=0)return
   open=value;if(open)view.release();el('terminal').hidden=!open;el('front').classList.toggle('coding',open)
-  if(open){fit();terminal()}else {el('terminal').innerHTML='';el('arena').focus({preventScroll:true});view.resume()}
+  if(open){fit();terminal()}else {
+   if(codeEditor)draft={casts:draftCasts,lines:codeEditor.values()}
+   codeEditor=null;el('terminal').innerHTML='';el('arena').focus({preventScroll:true});view.resume()}
  }
  let lastLife=-1,lastLog='',lastBars=''
  function setText(id,value){const e=el(id);if(e.textContent!==value)e.textContent=value}
@@ -280,7 +282,7 @@ export function squad(opts){
    send=null
    const ok=m.casts>submitted
    if(ok){opts.fx('cast');if(open){if(m.solo)terminal(true);else toggle(false)}notify(m.feedback,4400)}
-   else if(el('answer')){el('answer').textContent=m.feedback;el('order').focus()}
+   else if(el('answer')){el('answer').textContent=m.feedback;codeEditor.focus((Number(m.feedback.match(/^(\d+)-qator/)?.[1])||m.correct+1)-1)}
    else notify(m.feedback)
   }
   if(open&&el('castBtn')){
@@ -408,14 +410,13 @@ export function squad(opts){
   const q=e.target.closest('button')
   if(!q)return
   if(q.dataset.q)run(q.dataset.q)
-  if(q.hasAttribute('data-symbol')){let a=el('order');a.setRangeText(q.dataset.symbol,a.selectionStart,a.selectionEnd,'end');a.oninput?.();a.focus()}
  })
  on(app,'submit',e=>{
   e.preventDefault()
   if(e.target.id==='linkJoin'){code=el('roomCode').value.trim().toUpperCase();command('peek')}
   if(e.target.id==='cast'&&!asking&&!send&&snap.me.hp>0&&snap.tick>=snap.mine.ready){
    submitted=snap.mine.casts
-   send={seq:crypto.getRandomValues(new Uint32Array(1))[0]||1,target,cast:el('order').value}
+   send={seq:crypto.getRandomValues(new Uint32Array(1))[0]||1,target,previous:codeEditor.values().slice(0,-1),cast:el('order').value}
    el('castBtn').disabled=true;el('castBtn').textContent='Tekshirilmoqda…'
   }
  })

@@ -1,6 +1,7 @@
 import {env} from '../../../localdb.mjs'
 import {createGame,member,start,advance,respawn,stateFor} from '../../match.js'
 import {relay} from '../../relay.js'
+import {promptFor} from '../../tasks.js'
 import {active,clean} from '../../field.js'
 import {alias,ranks} from '../../common.js'
 const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})
@@ -101,7 +102,7 @@ export async function POST(req){
    const m=g.seats[seat],step=m.steps.steps[m.correct]
    if(!g.started||g.winner>=0||!active(g.bases[seat>>2]))return err('Jang faol emas.')
    if(step.solo)return err('Mustaqil sinovda yordam berilmaydi.')
-   if(b.casts!==m.casts||b.title!==step.title)return err('Topshiriq yangilandi.')
+   if(b.casts!==m.casts||b.title!==promptFor(m).title&&b.title!==step.title)return err('Topshiriq yangilandi.')
    if(!step.guided){step.guided=true;changes=true}
   }else if(action==='join'){
    if(g.winner>=0)return err('Jang yakunlangan. Yangi xona oching.')

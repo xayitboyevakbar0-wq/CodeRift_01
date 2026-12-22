@@ -166,3 +166,35 @@ kbd{font:400 .94em var(--mono);padding:3px 6px;background:#15243a;color:#92deff;
  .tierText{gap:3px}.tierText strong{font-size:15px}
  footer span{font-size:10px}
 }
+
+/* The lesson and the in-match terminal share one editable file. */
+.codeTip{font:400 .91rem/1.42 DM,sans-serif;color:#b5ccdf;margin:8px 0 11px}
+.codeRows{background:#050d19;border:1px solid #35506c;border-radius:9px;overflow:hidden}
+.codeRows label{display:flex;align-items:center;min-width:0;gap:9px;padding:0 10px;cursor:text}
+.codeRows label+label{border-top:1px solid #20314a}
+.codeRows label:focus-within{background:#102a41;box-shadow:inset 3px 0 #5be4ff}
+.codeRows label span{font:14px var(--mono);color:#80a5bf;user-select:none}
+.codeRows label:focus-within span{color:#62e4ff}
+.codeRows input,#terminal .codeRows #order{min-width:0;width:0;flex:1;outline:0;min-height:44px;padding:8px 1px;background:transparent;border:none;border-radius:0;font:16px/1.5 var(--mono);color:#90ebcf;caret-color:#fff;-webkit-user-select:text;user-select:text}
+.codeRows .currentLine input,#terminal .codeRows #order{color:#91ebff}
+.codeRows input::placeholder{color:#819bb8}
+.workActions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.workActions .mainbtn{min-height:42px;font-size:1rem}
+.preview>div{min-width:0;overflow:auto;max-height:180px;line-height:1.4}
+.preview [data-tag]{all:revert;overflow-wrap:anywhere;white-space:pre-wrap;color:#13253e}
+.preview [data-tag=h1],.preview [data-tag=h2],.preview [data-tag=h3],.preview [data-tag=p],.preview [data-tag=ol],.preview [data-tag=ul]{margin:3px 0}
+.preview [data-tag=h1]{font-size:1.6rem}
+.preview [data-tag=h2]{font-size:1.3rem}
+.preview [data-tag=a]{color:#006299;text-decoration:underline}
+.preview [data-tag=button],.preview [data-tag=input],.preview [data-tag=img]{display:inline-block;background:#bde2fc;border:1px solid #6c9bc7;border-radius:5px;padding:4px 10px;margin:3px}
+.preview [data-tag=input]{background:white;min-width:60px}
+.preview [data-tag=td],.preview [data-tag=th]{border:1px solid #90afce;padding:2px 6px}
+.paint{border:2px solid #5a7fad;max-width:100%;padding:5px;background:#d1e4fa;overflow-wrap:normal}
+.paint:is([style*="flex"],[style*="grid"]){min-height:60px}
+.paint span{padding:0 3px}
+#terminal .preview{font:15px DM,sans-serif}
+#terminal .preview:not(:empty){gap:10px;padding:8px}
+#terminal #answer:empty,#editor #result:empty{display:none}
+#terminal #answer{overflow-wrap:anywhere}
+#terminal .codeTip{font-size:14px}
+@media(max-width:520px){.codeRows label{padding:0 8px;gap:6px}.workActions button{flex:1}}

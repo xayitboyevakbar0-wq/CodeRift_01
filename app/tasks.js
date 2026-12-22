@@ -1,4 +1,5 @@
-import {matches,tech} from './common.js'
+import {matches} from './common.js'
+import {inspect,fingerprint,renamed,instruction} from './workbook.js'
 // One seed fixes shared names. A second choice changes just the current
 // line, so the independent test never invalidates the rest of the file.
 const names=['atlas','orbit','nova','pulse','echo','titan','delta','onyx','vega','zenit','luna','orion','pixel','sky','aral','safir']
@@ -62,21 +63,30 @@ function row(i,seed,index,alternative=0){
 export function make(i,seed=random()){
  return {i,steps:project(i,seed).map((_,j)=>row(i,seed,j)),errors:0,at:0,hints:0,used:false,deadline:0,hp:3}
 }
-export function independentStep(i,index,steps){
- const seed=steps[index].seed??random()
+export function independentStep(i,index,steps,submitted){
+ const prior=steps[index],seed=prior.seed??random()
+ const names=inspect(steps,steps.slice(0,index).map(accepted)).names||new Map()
+ const blocked=[...new Set([fingerprint(prior,prior.answer),fingerprint(prior,submitted||prior.answer,names)])]
  for(let shift=1;shift<=16;shift++){
   const s=row(i,seed,index,shift)
-  if(!steps.some(old=>matches(s.mode,s.answer,old.answer)))return {...s,solo:true}
+  if(!steps.some(old=>matches(s.mode,s.answer,old.answer))&&!blocked.includes(fingerprint(s,s.answer)))return {...s,solo:true,blocked}
  }
- throw Error('No alternative for level '+i)
+ // Two-choice questions can have only one other valid outcome.
+ return {...row(i,seed,index,1),solo:true,blocked:[blocked[0]]}
 }
-export function judge(s,txt){return matches(s.mode,txt,s.answer)}
-export function feedback(s,txt){
- const t=tech(s.mode)
- if(t==='HTML'&&!txt.trim().startsWith('<'))return 'Tegni < belgisi bilan boshlang.'
- if(t==='CSS'&&!txt.includes(':'))return 'Xossa bilan qiymat orasiga ikki nuqta qo‘ying.'
- if(s.answer.includes('(')&&!txt.includes('('))return 'Qavslarni tekshiring.'
- if(s.answer.includes('=')&&!txt.includes('='))return 'Tenglik belgisini tekshiring.'
- if(s.answer.includes('"')&&!/["'“”‘’]/.test(txt))return 'Matn yoki atribut qiymatini qo‘shtirnoqqa oling.'
- return 'Nom, qiymat va belgilarni tekshiring. Qisqa darsni ochib, qoidani ko‘rishingiz mumkin.'
+export const accepted=s=>s.written??s.answer
+export function promptFor(m){
+ const steps=m.steps.steps,st=steps[m.correct],lines=steps.slice(0,m.correct).map(accepted)
+ const names=inspect(steps,lines).names||new Map()
+ // A custom name may coincide with a later declaration in the example.
+ const declared=st.answer.match(/^(?:const |function |for \(let |for )([a-z]+)\b|^([a-z]+) = /)
+ const alias=declared?.[1]??declared?.[2]
+ if(alias&&!names.has(alias)&&[...names.values()].includes(alias)){
+  let next=alias+'2'
+  while([...names.values()].includes(next))next+='2'
+  names.set(alias,next)
+ }
+ return {lines,title:instruction(st,names),sample:st.guided&&!st.solo?renamed(st.answer,names):null}
 }
+export function judge(s,txt){return !inspect([s],[txt]).error}
+export function feedback(s,txt){return inspect([s],[txt]).error||''}

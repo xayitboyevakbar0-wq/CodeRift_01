@@ -126,5 +126,5 @@ export function clean(o={}){
   plan={id:spec.id,items:spec.items.map(a=>a&&[num(a[0],45),num(a[1],45),a[2]])}
  }
  return {plan,motion,rounds,weapon:validWeapon(o.weapon),yaw:num(o.yaw,1000),pitch:num(o.pitch,1.4),f:num(o.f),s:num(o.s),run:!!o.run,shoot:!!o.shoot,up:!!o.up,down:!!o.down,pose:clip(Math.trunc(num(o.pose,4)),0,4),
- jump:num(o.jump,1e10),burst:num(o.burst,1e10),fly:num(o.fly,1e10),reload:num(o.reload,1e10),cast:typeof o.cast==='string'?o.cast.slice(0,155):'',seq:num(o.seq,1e10),target:Math.trunc(num(o.target,3))}
+ jump:num(o.jump,1e10),burst:num(o.burst,1e10),fly:num(o.fly,1e10),reload:num(o.reload,1e10),previous:Array.isArray(o.previous)?o.previous.slice(0,3).map(line=>typeof line==='string'?line.slice(0,156):''):undefined,cast:typeof o.cast==='string'?o.cast.slice(0,156):'',seq:num(o.seq,1e10),target:Math.trunc(num(o.target,3))}
 }

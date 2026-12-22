@@ -8,6 +8,17 @@
 2. Qolganlar shu havolani ochib, jamoa va rol tanlaydi. Bo‘sh o‘rinlarni botlar egallaydi.
 3. Xona sardori **Jangni boshlash** tugmasini bosadi. O‘yin davomida ham telefonda **☰ → Xona havolasi** orqali do‘stlaringizni taklif qilishingiz mumkin.
 
+## Erkin kod yozish
+
+**Mashqlar** bo‘limida yoki jangda **T** bilan muharrirni oching. Telefonda pastdagi til nomiga teging. Har bir qatorga 155 tagacha belgi sig‘adi.
+
+- Masalan, `h2` so‘ralganda `<h2>Akbar</h2>` yoki `<h2>Bizning jamoa</h2>` yozing. Matnni o‘zingiz tanlang. Teg va so‘ralgan atributlarga e’tibor bering.
+- CSS selektorining nomini, rang mashqida rangni, JavaScript va Python’da o‘zgaruvchi nomlarini, SQL’da taxalluslarni tanlashingiz mumkin. Bir nomga qayta murojaat qilganda uni bir xil yozing.
+- Avvalgi qatorga tegib, uni tahrirlang. Keyingi qatorni yuborsangiz, o‘yin butun yozilgan qismni tekshiradi. Bitta qatorga ikki marta XP berilmaydi.
+- **Yordam**dan keyin yangi vazifani mustaqil bajaring. Matn erkin bo‘lsa, yangi matn yozing.
+
+Natija darsda o‘tilgan amallarni ko‘rsatadi. Muharrir kiritilgan dasturlarni ishga tushirmaydi. SQL uchun so‘rovning qisqacha mazmuni ko‘rinadi. Jangda tasdiqlangan qatorlar darajani davom ettirishingiz uchun saqlanadi. Shaxsiy ma’lumotlarni yozmang.
+
 ## Telefon
 
 Telefonni yonboshlab ushlang. Agar brauzer avtomatik aylanishga ruxsat bermasa, jang maydoni o‘zi buriladi. **☰ → Erkin ekran** orqali telefon holatiga qaytasiz. **Keng ekran** yana yonboshlatadi.

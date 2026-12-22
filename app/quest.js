@@ -1,8 +1,10 @@
 import {showSettings} from './settings.js'
-import {ranks,prizes,lessons,tech,format,beasts,matches,chapters,symbols} from './common.js'
+import {ranks,prizes,lessons,tech,format,beasts,chapters,symbols} from './common.js'
 import {icon as I,medal} from './icons.js'
 import {squad} from './squad.js'
-import {foundation, coach, preview} from './study.js'
+import {mountEditor} from './editor.js'
+import {inspect} from './workbook.js'
+import {foundation} from './study.js'
 const $=s=>document.querySelector(s),el=id=>document.getElementById(id)
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const guest={nickname:'Nova',avatar:0,tag:'',xp:0,done:0,version:0,best:[]}
@@ -130,9 +132,7 @@ function keys(i){
  return '<div class="keys">'+symbols(i).map(x=>`<button type="button" data-char="${esc(x)}">${esc(x)}</button>`).join('')+'</div>'
 }
 function source(t){return '<code>'+esc(t).replace(/(&lt;\/?\w+|&gt;|\b(?:let|const|return|function|if|for)\b)/g,'<b>$1</b>')+'</code>'}
-function editor(label,icon,mode=level){
- return `<form id="editor"><div class="inputRow"><label for="line">01</label><input id="line" type="text" placeholder="Kodni shu yerga yozing…" aria-label="Kod" maxlength="155" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" required><button class="mainbtn">${I(icon)}${label}</button></div>${keys(mode)}<div id="result" role="status"></div></form>`
-}
+let practiceEditor
 function focus(){if(matchMedia('(pointer:fine)').matches)el('line')?.focus({preventScroll:true})}
 function lesson(i,isFree=false){
  if(i>p.done&&!isFree)return locked(i)
@@ -149,22 +149,26 @@ function lesson(i,isFree=false){
  </div></div>`
  showPractice()
 }
-function showPractice(){
- const list=lessons[level][2]
- if(training===0)el('liveout').innerHTML=''
- if(training===list.length){
- el('practice').innerHTML=`<div class="good">${I('check')} Mashq bajarildi! ${btn('repeat','Takrorlash','minor')}</div>`
- return
- }
- const idx=level
- el('practice').innerHTML=`<div class="trainlabel">Namunaning ${training+1}-qatorini yozib ko‘ring. <span>Vaqt cheklanmagan</span></div>${editor('Tekshirish','check',idx)}`
- el('practice').querySelector('label[for=line]').textContent=format(training+1)
- focus()
+function showPractice(previous=[]){
+ const done=training===lessons[level][2].length
+ el('practice').innerHTML=`<form id="editor">
+ <div class="trainlabel">${done?'Mashq bajarildi!':(training+1)+'-qatorni yozing'} <span>${done?'3 / 3':'Vaqt cheklanmagan'}</span></div>
+ <div class="codeTip"></div><div class="codeRows"></div>${keys(level)}
+ <div class="workActions">${done?btn('repeat','Takrorlash','minor'):''}<button class="mainbtn">${I('check')} ${done?'Qayta tekshirish':'Tekshirish'}</button></div>
+ <div id="result" role="status"></div></form>`
+ const lines=done?previous:[...previous,level===26&&training===1?'    ':'']
+ practiceEditor=mountEditor(el('editor'),level,lines,'line',el('liveout'),done)
+ if(!done)focus()
 }
-function practiceCheck(txt){
- const ex=lessons[level][2][training]
- const idx=level
- if(matches(idx,txt,ex)){fx('cast');preview(el('liveout'),idx,lessons[level][2].slice(0,training+1));training++;showPractice();toast('To‘g‘ri!')}else{el('result').textContent=coach(idx,txt,ex);focus()}
+function practiceCheck(){
+ const lines=practiceEditor.values()
+ const steps=lessons[level][2].map(answer=>({mode:level,answer}))
+ const result=inspect(steps,lines)
+ if(result.error){
+  el('result').textContent=result.error
+  practiceEditor.focus(result.index);return
+ }
+ fx('cast');training=lines.length;showPractice(lines);toast('To‘g‘ri!')
 }
 function select(){pop('Mashq rejimi',btn('basics',I('book')+'IT asoslari · 0 dan boshlash','minor wide')+'<p>Istalgan darajani vaqtsiz mashq qiling. Bu rejimda ochko berilmaydi.</p><div class="select">'+ranks.map((r,i)=>btn('train-'+i,format(i+1)+' · '+tech(i)+'<small>'+lessons[i][0]+'</small>','minor')).join('')+'</div>')}
 
@@ -180,10 +184,6 @@ function click(e){
  if(view==='squad')return
  const b=e.target.closest('button')
  if(!b)return
- if(b.hasAttribute('data-char')){
- const a=el('line')
- a.setRangeText(b.dataset.char,a.selectionStart,a.selectionEnd,'end');a.focus();return
- }
  const a=b.dataset.do
  if(!a)return
  if(view==='squad')return
@@ -233,9 +233,7 @@ export async function init(){
  const data=new FormData(e.target),nickname=el('nick').value.trim()
  run(async()=>{await call('profile',{nickname,avatar:+data.get('avatar')});shut();header();if(view==='board')board();toast('Profil saqlandi.')})
  }else if(e.target.id==='editor'){
- const value=el('line').value
- if(!value.trim())return
- if(view==='learn')practiceCheck(value)
+ if(view==='learn')practiceCheck()
 
  }
  })

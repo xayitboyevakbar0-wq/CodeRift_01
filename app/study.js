@@ -1,4 +1,3 @@
-import {tech} from './common.js'
 import {icon} from './icons.js'
 const base=[
  ['Kompyuter va dastur','Kompyuter buyruqlarni bajaradi. Dastur esa shu buyruqlar ketma-ketligi. Masalan, siz F tugmasini bosasiz, o‘yin parvozni boshlaydi.','F tugmasi bosildi  →  parvozni yoqish','Bu misolda kiruvchi ma’lumot qaysi?',['Balandlik oshishi','F tugmasi bosilishi','Qahramon uchishi'],1,'Avval tugma bosiladi. Parvoz shu buyruqning natijasi.'],
@@ -39,37 +38,4 @@ export function foundation(app,next,fx){
   window.scrollTo(0,0)
  }
  show()
-}
-export function coach(i,txt,ex){
- const a=txt.trim()
- if(tech(i)==='HTML'){
-  if(a[0]!=='<')return 'Ochuvchi tegni < bilan boshlang.'
-  const first=ex.match(/^<[a-z0-9]+/i)[0]
-  if(!a.toLowerCase().startsWith(first))return 'Birinchi tegni '+first+' bilan boshlang.'
-  if(ex.includes('</')&&!a.includes('</'))return 'Yopuvchi tegdagi / belgisini tekshiring.'
- }
- if(ex.includes('=')&&!a.includes('='))return 'Tenglik belgisi yetishmayapti.'
- if(ex.includes(':')&&!a.includes(':'))return 'Ikki nuqta belgisini tekshiring.'
- if(ex.includes('(')&&!a.includes('('))return 'Qavslarni tekshiring.'
- return 'Namunadagi nom, qiymat va belgilar tartibini tekshiring.'
-}
-// Preview only fixed lesson examples. Never insert submitted text or execute it.
-export function preview(out,i,lines){
- out.innerHTML='<small>Natija</small><div></div>'
- const d=out.lastElementChild,code=lines.join(' ')
- if(tech(i)==='HTML'&&i!==12){
-  d.innerHTML=code
-  d.querySelectorAll('a,button,input,form').forEach(e=>{e.tabIndex=-1;e.inert=true})
-  return
- }
- if(tech(i)==='CSS'&&![18,19].includes(i)){
-  const m=Array.from(code.matchAll(/\{([^}]+)\}/g),v=>v[1]).join(' ')
-  d.innerHTML='<div class="demo"><span>Zirh</span></div>'
-  const wrap=d.firstChild,obj=wrap.firstChild
-  if(i===7||i===17){wrap.innerHTML='<span>A</span><span>B</span><span>C</span>';wrap.style.cssText=m;wrap.style.minHeight='65px';wrap.style.maxWidth='100%'}
-  else {obj.style.border='1px solid #8ca1bc';obj.style.cssText+=m}
-  return
- }
- const results={8:'pulse = 123',9:'hp = 84',10:'150',11:'total = 84',12:'Rasm, izoh va boshqa faylga havola tayyor.',18:'Yuqoridan 5 px, chapdan 25 px.',19:'620 px va undan tor ekranda kenglik 81% bo‘ladi.',20:'3',21:'Qalqon',22:'Chaqmoq · lime',23:'Tugma ikki marta bosilganda “Muz” chiqadi.',24:'Minora Uchqun 245',25:'0 · 24 · 78 · 26',26:'2000',27:'20 XP dan yuqori natijalar orasidan ko‘pi bilan 4 ta satr.',28:'XP kamayish tartibida 16–18-o‘rinlar.',29:'Ikki martadan ko‘p yutganlar orasida har jamoaning eng katta XP si olinadi. Eng kichik ikki natija ko‘rinadi.'}
- d.textContent=lines.length===3?results[i]:'Qator qabul qilindi · '+lines.length+' / 3'
 }
